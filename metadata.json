@@ -1,0 +1,6 @@
+{
+  "name": "Tagmatá — Synthesia 3.0",
+  "description": "Plataforma de estratégia geométrica Tagmatá com partidas online em tempo real sem engine, login unificado com perfil em PostgreSQL, estudos, torneios e engine Synthesia 3.0.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

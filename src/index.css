@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.board-theme-default {
+  --sq-light: #dce4ec;
+  --sq-dark: #6f849a;
+  --sq-coord-light: #475569;
+  --sq-coord-dark: #e2e8f0;
+}
+
+.board-theme-classic {
+  --sq-light: #ede0c8;
+  --sq-dark: #9c7a56;
+  --sq-coord-light: #6e5237;
+  --sq-coord-dark: #f7efe2;
+}
+
+.board-theme-ocean {
+  --sq-light: #d7edf0;
+  --sq-dark: #4c8c9c;
+  --sq-coord-light: #2b5d69;
+  --sq-coord-dark: #e8f6f8;
+}
+
+.board-theme-forest {
+  --sq-light: #dde7cf;
+  --sq-dark: #6b885d;
+  --sq-coord-light: #3f5535;
+  --sq-coord-dark: #eff5e8;
+}
+
+.board-theme-midnight {
+  --sq-light: #bfc9d8;
+  --sq-dark: #465770;
+  --sq-coord-light: #293548;
+  --sq-coord-dark: #e2e8f0;
+}
+
+@keyframes targetPulse {
+  from {
+    transform: scale(0.94);
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.75);
+  }
+  to {
+    transform: scale(1.03);
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.95);
+  }
+}
+
+.piece-target-pulse {
+  animation: targetPulse 0.65s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece-target-pulse {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.95);
+  }
+}
+
+.piece-white {
+  background: radial-gradient(circle at 30% 28%, #ffffff 0%, #e2e8f0 68%, #cbd5e1 100%);
+  border: 2px solid #475569;
+  box-shadow: 0 3px 6px rgba(15, 23, 42, 0.36), inset 0 2px 3px rgba(255, 255, 255, 0.85);
+}
+
+.piece-black {
+  background: radial-gradient(circle at 30% 28%, #64748b 0%, #1e293b 52%, #090e17 100%);
+  border: 2px solid #020617;
+  box-shadow: 0 3px 7px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+}

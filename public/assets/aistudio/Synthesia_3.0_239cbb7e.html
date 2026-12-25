@@ -1,0 +1,2715 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Tagmatá — Synthesia 2.9</title>
+<style>
+  :root {
+    --bg: #0b1018;
+    --card: #141e2b;
+    --line: #29394b;
+    --txt: #edf3f8;
+    --muted: #91a2b5;
+    --acc: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background: radial-gradient(ellipse at top, #15253a 0%, #0b1018 62%);
+    color: var(--txt);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 84px;
+    min-height: 100vh;
+  }
+  .wrap { width: 100%; max-width: 620px; display: none; flex-direction: column; gap: 12px; padding: 14px 14px 28px; }
+  body.in-game .wrap { display: flex; }
+  body.in-game #homeScreen, body.in-game #settingsScreen, body.in-game #communityScreen { display: none !important; }
+
+  #homeScreen, #settingsScreen, #communityScreen {
+    width: min(100%, 620px);
+    padding: 20px 16px 34px;
+    margin: 0 auto;
+  }
+  .hero {
+    padding: 24px 20px;
+    border: 1px solid #2b4055;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #1a2b3d, #101a27);
+    margin: 10px 0 18px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32);
+  }
+  .hero h1 { font-size: 1.65rem; margin: 0; display: flex; align-items: center; gap: 8px; letter-spacing: -0.03em; }
+  .hero .sub { font-size: 0.85rem; line-height: 1.5; color: #a8b9c9; margin-top: 6px; }
+  header { text-align: center; }
+  h1 { margin: 0; font-size: 1.3rem; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .brand-notes { width: 36px; height: 28px; color: var(--acc); flex: none; }
+  .badge { background: linear-gradient(135deg, #38bdf8, #818cf8); color: #061322; font-size: 0.72rem; font-weight: 900; padding: 3px 9px; border-radius: 99px; letter-spacing: 0.03em; }
+  .sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; }
+  .ebook-link { display: inline-block; margin-top: 6px; background: #0f172a; border: 1px solid var(--acc); color: var(--acc); text-decoration: none; font-size: 0.75rem; font-weight: 700; padding: 5px 13px; border-radius: 99px; }
+
+  .active-location-bar {
+    position: sticky;
+    top: 0;
+    z-index: 95;
+    width: 100%;
+    background: rgba(11, 18, 29, 0.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid #26394d;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .active-location-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--acc);
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    padding: 4px 12px;
+    border-radius: 99px;
+  }
+  .active-location-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--acc);
+    box-shadow: 0 0 8px var(--acc);
+  }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16); }
+  .section-kicker { color: #91aabd; text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.66rem; font-weight: 800; margin: 18px 2px 9px; }
+  .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .menu-card {
+    min-height: 112px; text-align: left; padding: 16px; border-radius: 16px;
+    background: linear-gradient(145deg, #19283a, #131e2b); border: 1px solid #2b4055;
+    display: flex; flex-direction: column; gap: 8px; justify-content: center; color: var(--txt);
+    transition: transform 0.14s, border-color 0.15s;
+  }
+  .menu-card:hover { border-color: var(--acc); transform: translateY(-1px); }
+  .menu-card strong { font-size: 0.96rem; font-weight: 800; }
+  .menu-card small { color: #9fb0c2; font-size: 0.75rem; font-weight: 500; line-height: 1.4; }
+  .menu-card.primary { background: linear-gradient(135deg, #1e5b70, #143c4b); color: #f2fbff; border: 1px solid #38bdf8; }
+  .menu-card.primary small { color: #d1eaf0; }
+  .menu-card.wide { grid-column: 1 / -1; min-height: 76px; }
+
+  #bottomNav {
+    position: fixed; z-index: 100; bottom: 0; left: 0; right: 0;
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(11, 18, 29, 0.96); border-top: 1px solid #26394d;
+    backdrop-filter: blur(16px);
+  }
+  #bottomNav button {
+    position: relative; border: 1px solid transparent; background: transparent;
+    min-width: 0; flex: initial; padding: 6px 2px; color: #8295a9;
+    font-size: 0.64rem; font-weight: 600; border-radius: 11px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: all 0.16s ease;
+  }
+  #bottomNav button .nav-icon { width: 20px; height: 20px; display: block; }
+  #bottomNav button.active {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.25), rgba(56, 189, 248, 0.08));
+    color: #ffffff;
+    border-color: rgba(56, 189, 248, 0.6);
+    font-weight: 800;
+    box-shadow: 0 2px 10px rgba(56, 189, 248, 0.22);
+  }
+  #bottomNav button.active::before {
+    content: "";
+    position: absolute;
+    top: -6px;
+    left: 22%;
+    right: 22%;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--acc);
+    box-shadow: 0 0 8px var(--acc);
+  }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; font-size: 0.75rem; }
+  .stat-box { background: #0f172a; padding: 7px 6px; border-radius: 10px; border: 1px solid var(--line); }
+  .stat-val { font-weight: 800; font-size: 0.9rem; color: var(--acc); display: block; margin-top: 2px; }
+  .players-bar { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 8px 11px; border-radius: 10px; border: 1px solid var(--line); font-size: 0.8rem; }
+  .elo-pill { background: #1e293b; border: 1px solid var(--acc); color: var(--acc); padding: 2px 7px; border-radius: 6px; font-weight: 800; font-size: 0.74rem; }
+
+  .ratings-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+  .rating-tile { background: #0f172a; border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .rating-tile.active-cat { border-color: var(--acc); background: rgba(56, 189, 248, 0.12); }
+  .rating-tile .cat { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; font-weight: 700; display: block; }
+  .rating-tile .num { font-size: 0.92rem; font-weight: 900; color: var(--txt); display: block; margin-top: 2px; }
+  .rating-tile .rd { font-size: 0.62rem; color: var(--acc); display: block; }
+  @media (max-width: 440px) { .ratings-grid { grid-template-columns: repeat(3, 1fr); } }
+
+  .board-wrap { position: relative; width: min(100%, 620px); aspect-ratio: 1 / 1; background: #0f172a; border-radius: 8px; border: 1px solid #42536a; overflow: hidden; }
+  .board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; gap: 0; touch-action: manipulation; position: relative; }
+  .sq { aspect-ratio: 1 / 1; min-width: 0; min-height: 0; background: #dce4eb; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+  .sq.dark { background: #71869b; }
+  .sq.sel { outline: 3px solid var(--acc); z-index: 2; }
+  .sq.mv { background: #bae6fd; }
+  .sq.cap-jump { background: #fecaca; }
+  .sq.cap-edge { background: #fde68a; }
+  .sq.hint { outline: 3px solid var(--ok); z-index: 2; }
+  .sq.last { box-shadow: inset 0 0 0 2.5px #facc15; }
+  .sq.mark-red { background: #f87171 !important; }
+  .sq.mark-green { background: #4ade80 !important; }
+  .sq.mark-blue { background: #60a5fa !important; }
+  .arrow-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+  .coord { position: absolute; font-size: 9px; font-weight: 700; color: #334155; pointer-events: none; }
+  .coord.f { bottom: 1px; right: 3px; }
+  .coord.r { top: 1px; left: 3px; }
+  .piece { width: 92%; height: 92%; border-radius: 50%; pointer-events: none; position: relative; z-index: 3; transition: transform 0.12s; }
+  .piece.W { background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1); border: 2.5px solid #475569; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.42), inset 0 2px 3px #ffffff88; }
+  .piece.B { background: radial-gradient(circle at 30% 30%, #475569, #090d16); border: 2.5px solid #000; box-shadow: 0 3px 7px rgba(0, 0, 0, 0.6), inset 0 2px 3px #ffffff33; }
+  .piece.target { animation: pulse 0.7s infinite alternate; outline: 3px solid var(--err); }
+  @keyframes pulse { from { transform: scale(0.95); } to { transform: scale(1.06); } }
+
+  .board-wrap.theme-classic .sq { background: #eee0c5; } .board-wrap.theme-classic .sq.dark { background: #9e7957; }
+  .board-wrap.theme-ocean .sq { background: #d5edf0; } .board-wrap.theme-ocean .sq.dark { background: #4d91a0; }
+  .board-wrap.theme-forest .sq { background: #dce8cb; } .board-wrap.theme-forest .sq.dark { background: #6f8d61; }
+  .board-wrap.theme-midnight .sq { background: #b9c5d8; } .board-wrap.theme-midnight .sq.dark { background: #4a5a73; }
+
+  .draw-tools { display: flex; gap: 5px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+  .tool-btn { padding: 5px 9px; font-size: 0.73rem; border-radius: 8px; background: #0f172a; border: 1px solid var(--line); color: var(--muted); cursor: pointer; flex: 0 1 auto; min-width: auto; }
+  .tool-btn.active, .piece-pick-btn.active {
+    background: var(--acc) !important;
+    color: #082f49 !important;
+    border-color: var(--acc) !important;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+    font-weight: 800;
+  }
+
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button, select, input { background: #0f172a; color: var(--txt); border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 0.8rem; font-weight: 600; }
+  input, textarea { user-select: text; }
+  button { cursor: pointer; flex: 1; min-width: 70px; transition: background 0.14s, transform 0.1s; }
+  button:active { transform: scale(0.98); }
+  button.primary { background: var(--acc); color: #061826; border: none; font-weight: 800; }
+  button.ok { background: var(--ok); color: #052e16; border: none; font-weight: 800; }
+  button.warn { background: var(--warn); color: #451a03; border: none; font-weight: 800; }
+  button.err { background: var(--err); color: #fff; border: none; font-weight: 800; }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  textarea { display: block; width: 100%; min-height: 96px; resize: vertical; padding: 12px 14px; margin: 8px 0; background: #0d1722; color: var(--txt); border: 1px solid #34495d; border-radius: 12px; font: 500 0.86rem/1.5 system-ui, sans-serif; outline: none; }
+  textarea:focus { border-color: var(--acc); }
+
+  .eval-bar { height: 9px; background: #090d16; border-radius: 99px; overflow: hidden; margin: 6px 0; border: 1px solid var(--line); }
+  .eval-fill { height: 100%; background: linear-gradient(90deg, #e2e8f0, #38bdf8); width: 50%; transition: width 0.25s; }
+  .grade-box { display: flex; justify-content: space-between; align-items: center; background: #0f172a; padding: 8px 10px; border-radius: 8px; border-left: 4px solid var(--acc); font-size: 0.8rem; }
+  .banner { background: #064e3b; border: 1px solid var(--ok); padding: 10px; border-radius: 10px; display: none; flex-direction: column; gap: 8px; }
+  .banner.warn-box { background: #451a03; border-color: var(--warn); }
+  .log { max-height: 110px; overflow-y: auto; font-size: 0.75rem; background: #0f172a; padding: 8px; border-radius: 8px; font-family: monospace; line-height: 1.45; }
+  .toast { position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%); background: #020617; color: #fff; border: 1px solid var(--acc); padding: 8px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 999; }
+  .toast.show { opacity: 1; }
+
+  .tab-panel { width: min(100%, 620px); margin: 14px auto; padding: 15px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .mini-card { background: #0f172a; border: 1px solid var(--line); border-radius: 10px; padding: 9px; margin-top: 7px; font-size: 0.79rem; }
+  .clocks-dual { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .clock-box { background: rgba(15, 23, 42, 0.7); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: center; }
+  .clock-box .lbl { font-size: 0.7rem; color: var(--muted); display: block; }
+  .clock-box .val { font-size: 1.05rem; font-weight: 800; color: var(--txt); margin-top: 2px; display: block; font-variant-numeric: tabular-nums; }
+  .clock-low { color: #f87171 !important; }
+
+  .public-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; background: rgba(56, 189, 248, 0.14); color: var(--acc); border: 1px solid rgba(56, 189, 248, 0.35); }
+  .study-board-frame { position: relative; width: min(100%, 420px); aspect-ratio: 1 / 1; margin: 0 auto; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0f172a; }
+  .study-board-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); width: 100%; height: 100%; }
+  .study-sq { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; aspect-ratio: 1 / 1; }
+  .study-sq.light { background: #dce4eb; }
+  .study-sq.dark { background: #71869b; }
+  .study-sq.mark-red { background: #f87171 !important; }
+  .study-sq.mark-green { background: #4ade80 !important; }
+  .study-sq.mark-blue { background: #60a5fa !important; }
+  .study-author-box { background: rgba(15, 23, 42, 0.65); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .piece-palette { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 8px 0; }
+  .piece-pick-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 86px; min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0f172a; color: var(--txt); cursor: pointer; font-weight: 700; }
+  .piece-dot { width: 18px; height: 18px; border-radius: 50%; display: inline-block; flex: none; }
+  .piece-dot.w { background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1); border: 2px solid #475569; }
+  .piece-dot.b { background: radial-gradient(circle at 30% 30%, #64748b, #090d16); border: 2px solid #000; }
+  .piece-dot.x { display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: #ef4444; border: 1.5px solid #ef4444; background: rgba(239, 68, 68, 0.12); }
+  .study-cards-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .study-public-card { background: #0f172a; border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; transition: border-color 0.15s; }
+  .study-public-card:hover { border-color: var(--acc); }
+  .like-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: rgba(56, 189, 248, 0.1); color: var(--acc); font-weight: 700; font-size: 0.78rem; flex: 0 0 auto; min-width: auto; }
+  .like-btn.liked { background: #ef4444; border-color: #ef4444; color: #fff; }
+  .chapter-pills { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .chapter-pill { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: #0f172a; color: var(--txt); font-size: 0.75rem; font-weight: 700; flex: 0 1 auto; min-width: auto; }
+  .chapter-pill.active { background: var(--acc); color: #082f49; border-color: var(--acc); }
+
+  .analysis-free-card { display: none; border: 1px solid rgba(56, 189, 248, 0.42); background: linear-gradient(145deg, rgba(56, 189, 248, 0.1), var(--card)); border-radius: 14px; padding: 13px; margin-top: 8px; }
+  body.in-game.analysis-active #freeAnalysisPanel { display: block !important; }
+  .analysis-result { font: 600 0.78rem/1.5 ui-monospace, monospace; color: var(--acc); padding: 9px 10px; border-radius: 9px; background: rgba(11, 16, 24, 0.75); border: 1px solid var(--line); margin-top: 8px; min-height: 40px; }
+
+  table.tourn-tbl { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 8px; }
+  table.tourn-tbl th, table.tourn-tbl td { border: 1px solid var(--line); padding: 7px 6px; text-align: left; }
+  table.tourn-tbl th { background: #0f172a; color: var(--acc); }
+  .db-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0; }
+  .db-stat { background: rgba(15, 23, 42, 0.65); border: 1px solid var(--line); border-radius: 8px; padding: 7px; text-align: center; }
+  .db-stat strong { display: block; font-size: 0.9rem; color: var(--acc); }
+  .db-stat span { font-size: 0.66rem; color: var(--muted); }
+  .social-result { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 0.82rem; }
+  .social-result:last-child { border-bottom: 0; }
+  .summary-overlay { position: fixed; inset: 0; z-index: 300; background: rgba(2, 8, 23, 0.82); display: grid; place-items: center; padding: 18px; }
+  .summary-card { width: min(100%, 400px); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55); }
+  .analysis-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
+  .analysis-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 8px; background: rgba(15, 23, 42, 0.65); border: 1px solid var(--line); font-size: 0.76rem; }
+
+  body.light-mode { --bg: #f1f5f9; --card: #ffffff; --line: #d4dee8; --txt: #172333; --muted: #63758a; --acc: #0284c7; background: #eef3f8; color: #172333; }
+  body.light-mode .active-location-bar { background: rgba(255, 255, 255, 0.94); border-color: #cbd7e2; }
+  body.light-mode .hero, body.light-mode .menu-card { background: linear-gradient(145deg, #fff, #edf3f7); border-color: #d5e0e9; color: #172333; }
+  body.light-mode .menu-card.primary { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; }
+  body.light-mode button, body.light-mode select, body.light-mode input, body.light-mode textarea { background: #f8fafc; color: #172333; border-color: #cbd7e2; }
+  body.light-mode .stat-box, body.light-mode .players-bar, body.light-mode .log, body.light-mode .mini-card, body.light-mode .rating-tile, body.light-mode .study-public-card, body.light-mode .piece-pick-btn { background: #f1f5f9; color: #172333; border-color: #d5e0e9; }
+  body.light-mode #bottomNav { background: rgba(255, 255, 255, 0.96); border-color: #d5e0e9; }
+  body.light-mode #bottomNav button.active { background: #e0f2fe; color: #0369a1; border-color: #0284c7; }
+</style>
+</head>
+<body>
+
+<div class="active-location-bar">
+  <button id="menuHome" aria-label="Voltar ao menu principal" style="flex:0 0 auto;min-width:0;padding:6px 11px;">☰ Menu</button>
+  <div class="active-location-pill">
+    <span class="active-location-dot"></span>
+    <span id="activeTabLabel">Início</span>
+  </div>
+  <div style="font-size:0.74rem;font-weight:800;color:var(--muted)" id="topBarUserBadge">Jogador · 1000</div>
+</div>
+
+<div id="homeScreen">
+  <div class="hero">
+    <h1>Tagmatá <span class="badge">SYNTHESIA 2.9</span></h1>
+    <div class="sub">Estratégia geométrica, análise com profundidade adaptativa, múltiplos ratings, banco de partidas e estudos interativos.</div>
+  </div>
+  <div class="section-kicker">Começar a jogar</div>
+  <div class="menu-grid">
+    <button class="menu-card primary" id="homeOnline">
+      <strong>Jogar Online</strong>
+      <small>Pareamento rápido, salas privadas e desafios com amigos.</small>
+    </button>
+    <button class="menu-card" id="homeAI">
+      <strong>Contra Synthesia 2.9</strong>
+      <small>Engine aprimorada com busca iterativa e avaliação tática.</small>
+    </button>
+  </div>
+  <div class="section-kicker">Explorar & Evoluir</div>
+  <div class="menu-grid">
+    <button class="menu-card" id="homeTournaments">
+      <strong>Torneios</strong>
+      <small>Competições oficiais, emparceiramento e classificação.</small>
+    </button>
+    <button class="menu-card" id="homeStudies">
+      <strong>Estudos Públicos</strong>
+      <small>Capítulos comentados, setas, marcações e posições.</small>
+    </button>
+    <button class="menu-card wide" id="homeSettings">
+      <strong>Conta, Ratings e Configurações</strong>
+      <small>Ratings por ritmo (Bullet, Blitz, Rápido, Clássico), histórico e perfil.</small>
+    </button>
+  </div>
+  <div style="text-align:center;margin-top:20px">
+    <a class="ebook-link" href="https://play.google.com/store/books/details?id=D50zEgAAQBAJ" target="_blank" rel="noopener">Regras oficiais do Tagmatá</a>
+  </div>
+</div>
+
+<div id="communityScreen" style="display:none">
+  <div class="hero">
+    <h1>Comunidade & Online</h1>
+    <div class="sub">Gerencie sua conta, encontre jogadores, adicione amigos e inicie partidas.</div>
+  </div>
+  <div class="card" id="accountCard">
+    <h3>Conta Tagmatá</h3>
+    <div id="authStatus" class="sub">Entre ou crie uma conta para sincronizar seu perfil e ratings.</div>
+    <label for="authEmail" style="display:block;font-size:0.78rem;margin:8px 0 4px">E-mail</label>
+    <input id="authEmail" type="email" placeholder="voce@email.com" style="width:100%">
+    <label for="authPassword" style="display:block;font-size:0.78rem;margin:8px 0 4px">Senha</label>
+    <input id="authPassword" type="password" placeholder="Pelo menos 8 caracteres" style="width:100%">
+    <div class="sub" style="margin:6px 0 8px">Autenticação Synthesia PBKDF2-SHA256: o navegador envia apenas o verificador derivado.</div>
+    <div class="row">
+      <button class="primary" id="authLogin">Entrar</button>
+      <button id="authSignup">Criar conta</button>
+    </div>
+    <button id="authLogout" style="display:none;margin-top:8px;width:100%">Sair da conta</button>
+  </div>
+
+  <div class="card">
+    <h3>Encontrar jogadores</h3>
+    <div class="row">
+      <input id="playerSearch" placeholder="Pesquisar nickname" style="flex:2">
+      <button id="playerSearchBtn" class="primary" style="flex:0 0 auto">Buscar</button>
+    </div>
+    <div id="playerSearchResults" class="sub" style="margin-top:8px">Digite um nickname para buscar jogadores.</div>
+  </div>
+
+  <div class="card">
+    <h3>Amizades e desafios</h3>
+    <div id="friendRequests" class="sub">Solicitações recebidas aparecerão aqui.</div>
+    <div id="challengeInbox" class="sub" style="margin-top:10px">Desafios recebidos aparecerão aqui.</div>
+  </div>
+
+  <div class="card">
+    <h3>Partidas amistosas e fila online</h3>
+    <div class="row" style="margin-bottom:8px">
+      <label for="preMatchClock" style="margin:0;flex:1;font-size:0.78rem">Controle de tempo:</label>
+      <select id="preMatchClock" style="flex:1">
+        <option value="0+0">Sem relógio (Corresp.)</option>
+        <option value="60+0">1+0 (Bullet)</option>
+        <option value="180+2">3+2 (Blitz)</option>
+        <option value="300+0">5+0 (Blitz)</option>
+        <option value="600+0">10+0 (Rápido)</option>
+        <option value="900+5">15+5 (Clássico)</option>
+      </select>
+      <button id="btnFriendlyMatch" class="ok" type="button">Amistosa</button>
+    </div>
+    <div class="row">
+      <button class="primary" id="queueJoin">Jogar aleatório</button>
+      <button id="queueCancel">Cancelar busca</button>
+    </div>
+    <div id="queueStatus" class="sub" style="margin-top:8px">Você ainda não está na fila.</div>
+  </div>
+
+  <div class="card">
+    <h3>Convite por código de sala</h3>
+    <div class="row">
+      <input id="roomCode" type="text" placeholder="Código da sala" style="text-transform:uppercase;flex:2">
+      <button id="btnJoinRoom" class="ok" style="flex:1">Entrar</button>
+    </div>
+    <button id="btnCreateRoom" class="primary" style="width:100%;margin-top:8px">Criar sala privada</button>
+    <div id="onlineStatus" class="sub" style="margin-top:8px">Offline</div>
+    <button id="btnLeaveRoom" class="err" style="display:none;margin-top:8px;width:100%">Sair da sala</button>
+  </div>
+</div>
+
+<div id="settingsScreen" style="display:none">
+  <div class="hero">
+    <h1>Conta & Configurações</h1>
+    <div class="sub">Seu perfil completo, múltiplos ratings por ritmo e preferências da Synthesia 2.9.</div>
+  </div>
+
+  <div class="card">
+    <h3>Perfil & Resumo da Conta</h3>
+    <div class="row" style="margin-bottom:8px">
+      <div style="flex:2">
+        <label for="settingsNick" style="font-size:0.75rem;color:var(--muted)">Nickname</label>
+        <input id="settingsNick" maxlength="24" placeholder="Seu nickname" style="width:100%">
+      </div>
+      <div style="flex:1">
+        <label for="settingsCountry" style="font-size:0.75rem;color:var(--muted)">País / Federação</label>
+        <select id="settingsCountry" style="width:100%">
+          <option value="BR">🇧🇷 Brasil</option>
+          <option value="PT">🇵🇹 Portugal</option>
+          <option value="US">🇺🇸 EUA</option>
+          <option value="JP">🇯🇵 Japão</option>
+          <option value="INT">🌐 Internacional</option>
+        </select>
+      </div>
+    </div>
+    <label for="settingsBio" style="font-size:0.75rem;color:var(--muted)">Bio / Lema do jogador</label>
+    <input id="settingsBio" maxlength="80" placeholder="Ex: Especialista em fechamento de retângulos no centro" style="width:100%;margin-bottom:10px">
+
+    <div class="stats" style="margin-bottom:10px">
+      <div class="stat-box">Título<span class="stat-val" id="settingsTitle">—</span></div>
+      <div class="stat-box">Partidas<span class="stat-val" id="accGamesTotal">0</span></div>
+      <div class="stat-box">V / E / D<span class="stat-val" id="accWdlSummary">0/0/0</span></div>
+      <div class="stat-box">Aproveit.<span class="stat-val" id="accWinRate">0%</span></div>
+    </div>
+    <div class="stats" style="margin-bottom:10px">
+      <div class="stat-box">Pico Elo<span class="stat-val" id="accPeakElo">1000</span></div>
+      <div class="stat-box">Sequência<span class="stat-val" id="accStreak">0</span></div>
+      <div class="stat-box">Títulos Sem.<span class="stat-val" id="accWeeklyTitles">0</span></div>
+      <div class="stat-box">Membro desde<span class="stat-val" id="accCreatedAt" style="font-size:0.75rem">Hoje</span></div>
+    </div>
+
+    <div style="font-size:0.78rem;font-weight:800;color:var(--acc);margin-top:6px">Múltiplos Ratings por Categoria</div>
+    <div class="ratings-grid" id="accountRatingsGrid"></div>
+
+    <button class="primary" id="settingsSave" style="width:100%;margin-top:12px">Salvar informações da conta</button>
+  </div>
+
+  <div class="card">
+    <h3>Preferências da Engine & Jogo</h3>
+    <label for="settingsClock" style="display:block;font-size:0.78rem;margin:6px 0 4px">Relógio padrão</label>
+    <select id="settingsClock" style="width:100%">
+      <option value="0+0">Sem relógio (Correspondência)</option>
+      <option value="60+0">1+0 (Bullet)</option>
+      <option value="180+2">3+2 (Blitz)</option>
+      <option value="300+0">5+0 (Blitz)</option>
+      <option value="600+0">10+0 (Rápido)</option>
+      <option value="900+5">15+5 (Clássico)</option>
+    </select>
+    <label for="settingsDepth" style="display:block;font-size:0.78rem;margin:8px 0 4px">Profundidade da Synthesia 2.9</label>
+    <select id="settingsDepth" style="width:100%">
+      <option value="3">3 ply — rápida</option>
+      <option value="4" selected>4 ply — equilibrada</option>
+      <option value="5">5 ply — forte (iterativa)</option>
+    </select>
+    <label for="settingsThinkTime" style="display:block;font-size:0.78rem;margin:8px 0 4px">Tempo máximo de busca</label>
+    <select id="settingsThinkTime" style="width:100%">
+      <option value="250">250 ms — muito rápida</option>
+      <option value="600" selected>600 ms — equilibrada</option>
+      <option value="1200">1,2 segundos</option>
+      <option value="2500">2,5 segundos — máxima precisão</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h3>Aparência e Tabuleiro</h3>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><b>Tema da interface</b><div class="sub">Alternar entre modo escuro e claro.</div></div>
+      <button id="themeToggle" type="button" style="flex:0 0 auto;min-width:110px">Claro</button>
+    </div>
+    <label for="boardTheme" style="display:block;font-size:0.78rem;margin-bottom:4px">Cores do tabuleiro</label>
+    <select id="boardTheme" style="width:100%">
+      <option value="default">Padrão (Ardósia)</option>
+      <option value="classic">Clássico (Madeira)</option>
+      <option value="ocean">Oceano</option>
+      <option value="forest">Floresta</option>
+      <option value="midnight">Noturno</option>
+    </select>
+  </div>
+</div>
+
+<nav id="bottomNav">
+  <button data-page="analysis"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>Análise</button>
+  <button data-page="vs-ai"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="13" rx="3"/><path d="M9 6V3m6 3V3M8 12h.01M16 12h.01M9 16h6"/></svg>Máquina</button>
+  <button data-page="online-play"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>Online</button>
+  <button data-page="puzzles"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/><path d="M9 21h6"/></svg>Problemas</button>
+  <button data-page="studies"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4.5A3.5 3.5 0 0 1 7.5 1H20v18H7.5A3.5 3.5 0 0 0 4 22z"/><path d="M4 4.5v17.5M8 5h8M8 9h8"/></svg>Estudos</button>
+  <button data-page="tournaments"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/></svg>Torneios</button>
+  <button data-page="ranking"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>Ranking</button>
+  <button data-page="settings"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg>Conta</button>
+</nav>
+
+<div class="wrap">
+  <header>
+    <h1>Tagmatá — Synthesia <span class="badge">v2.9</span></h1>
+    <div class="sub">Arena Estratégica • Engine Iterativa, Múltiplos Ratings e Banco de Partidas</div>
+  </header>
+
+  <input id="nickInput" type="hidden" value="Jogador">
+  <div id="gameRoomInfo" class="card" style="display:none;padding:8px 12px;font-size:0.78rem">
+    <span id="gameRoomText">Partida online</span>
+    <button id="copyGameRoom" style="float:right;min-width:0;padding:4px 9px">Copiar código</button>
+  </div>
+
+  <div class="players-bar">
+    <div><b id="pWhiteName">Brancas</b> <span class="elo-pill" id="pWhiteElo">1000</span></div>
+    <div style="color:var(--muted);font-weight:800;">VS</div>
+    <div><b id="pBlackName">Pretas</b> <span class="elo-pill" id="pBlackElo">1000</span></div>
+  </div>
+
+  <div class="card stats">
+    <div class="stat-box">Vez<span class="stat-val" id="stTurn">Brancas</span></div>
+    <div class="stat-box">Lance / Dif.<span class="stat-val" id="stPly">0 (≥3)</span></div>
+    <div class="stat-box">Peças<span class="stat-val" id="stScore">0B × 0P</span></div>
+    <div class="stat-box"><span id="stCategoryLabel">Elo Blitz</span><span class="stat-val" id="stMyElo">1000</span></div>
+  </div>
+
+  <div class="card" id="clockCard">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <b>Relógio & Categoria</b>
+      <select id="clockMode" aria-label="Modo do relógio">
+        <option value="0+0" selected>Sem Relógio (Corresp.)</option>
+        <option value="60+0">1+0 (Bullet)</option>
+        <option value="180+2">3+2 (Blitz)</option>
+        <option value="300+0">5+0 (Blitz)</option>
+        <option value="600+0">10+0 (Rápido)</option>
+        <option value="900+5">15+5 (Clássico)</option>
+      </select>
+    </div>
+    <div class="clocks-dual">
+      <div class="clock-box"><span class="lbl">Relógio Brancas</span><span class="val" id="clockWhite">Sem relógio</span></div>
+      <div class="clock-box"><span class="lbl">Relógio Pretas</span><span class="val" id="clockBlack">Sem relógio</span></div>
+    </div>
+  </div>
+
+  <div id="shapeBanner" class="banner">
+    <div id="shapeText" style="font-weight:700;font-size:0.85rem;">Forma fechada!</div>
+    <div id="shapeChoices" class="row" style="gap:6px;flex-wrap:wrap"></div>
+    <div class="row">
+      <button class="ok" id="btnExecShape">Capturar Agora</button>
+      <button class="warn" id="btnSkipShape">Não Capturar (+1 Ação Extra)</button>
+    </div>
+  </div>
+
+  <div id="extraBanner" class="banner warn-box">
+    <div style="font-weight:700;font-size:0.82rem;">Ação Extra Opcional: Mova 1 peça ou capture por salto/limite, ou passe a vez.</div>
+    <div class="row"><button id="btnEndExtra">Passar a Vez Agora</button></div>
+  </div>
+
+  <div id="drawBanner" class="banner warn-box">
+    <div style="font-weight:700;font-size:0.82rem;">O oponente propôs acordo mútuo (empate)!</div>
+    <div class="row">
+      <button class="ok" id="btnAcceptDraw">Aceitar Acordo</button>
+      <button class="err" id="btnRejectDraw">Recusar</button>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+    <svg class="arrow-svg" id="arrowSvg" viewBox="0 0 800 800">
+      <defs>
+        <marker id="ah-green" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="#22c55e"/></marker>
+        <marker id="ah-red" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="#ef4444"/></marker>
+        <marker id="ah-amber" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="#f59e0b"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="draw-tools">
+    <button class="tool-btn active" data-tool="play">Jogar</button>
+    <button class="tool-btn" data-tool="mark">Marcar Casa</button>
+    <button class="tool-btn" data-tool="arrow-green">Seta Verde</button>
+    <button class="tool-btn" data-tool="arrow-red">Seta Vermelha</button>
+    <button class="tool-btn" id="btnClearDraw">Limpar Setas</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <select id="modeSel">
+        <option value="free">Modo: Análise Livre (2P Local)</option>
+        <option value="aiB">Modo: Brancas vs Synthesia 2.9</option>
+        <option value="aiW">Modo: Pretas vs Synthesia 2.9</option>
+        <option value="puzzle">Modo: Puzzles táticos (+3 peças)</option>
+      </select>
+      <select id="botLevel" aria-label="Nível do bot">
+        <option value="beginner">Bot: iniciante (800)</option>
+        <option value="easy">Bot: fácil (1050)</option>
+        <option value="intermediate" selected>Bot: intermediário (1350)</option>
+        <option value="advanced">Bot: avançado (1650)</option>
+        <option value="expert">Bot: mestre Synthesia (2000)</option>
+      </select>
+      <select id="depthSel" aria-label="Profundidade">
+        <option value="2">Busca: rápida</option>
+        <option value="3" selected>Busca: equilibrada</option>
+        <option value="4">Busca: profunda</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <button id="btnHint" class="primary">Dica</button>
+      <button id="btnUndo">Desfazer</button>
+      <button id="btnDraw">Acordo</button>
+      <button id="btnReset" class="err">Reiniciar</button>
+    </div>
+  </div>
+
+  <div class="card" id="evalCard">
+    <div class="row" style="justify-content:space-between;font-size:0.8rem;font-weight:700;">
+      <span>Avaliação: <span id="evalVal" style="color:var(--acc)">0.00</span></span>
+      <span>Melhor: <span id="bestMove" style="color:var(--ok)">—</span></span>
+    </div>
+    <div class="eval-bar"><div class="eval-fill" id="evalFill"></div></div>
+    <div class="grade-box" id="gradeBox">
+      <div>
+        <b id="gradeTitle">Synthesia 2.9 pronta</b>
+        <div id="gradeDesc" style="font-size:0.72rem;color:var(--muted)">Toque em uma casa vazia para colocar peça ou selecione uma peça para mover.</div>
+      </div>
+      <span id="gradeMove" style="font-weight:800;color:var(--acc)">—</span>
+    </div>
+  </div>
+
+  <section class="analysis-free-card" id="freeAnalysisPanel">
+    <div style="font-size:0.72rem;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:0.06em">Estúdio Synthesia 2.9 · Análise Livre</div>
+    <h4 style="margin:4px 0">Analisar qualquer lado e calcular variantes</h4>
+    <div class="row" style="margin-top:8px">
+      <button id="freeAnalyzeBest" class="primary">Calcular melhor lance</button>
+      <button id="freePlayBest">Jogar melhor lance</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="freeEvaluateOptions">Comparar 3 melhores opções</button>
+      <button id="generatePuzzle" type="button">Gerar posição tática</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button id="freeAutoPlay">Engine vs Engine</button>
+      <button id="freeStop" class="err" disabled>Parar</button>
+    </div>
+    <div class="analysis-result" id="freeAnalysisResult">Aguardando análise da posição atual.</div>
+  </section>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <b style="font-size:0.8rem;">Histórico da Partida</b>
+      <button id="btnCopy" style="flex:0;padding:4px 10px;font-size:0.72rem;">Copiar lances</button>
+    </div>
+    <div class="log" id="moveLog"></div>
+  </div>
+
+  <div class="card" id="gamesDatabaseCard">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b style="font-size:0.85rem">Banco de Dados de Partidas Jogadas</b>
+      <button id="dbSaveCurrentGame" class="primary" type="button" style="flex:0 0 auto;min-width:auto;padding:5px 10px">Salvar partida atual</button>
+    </div>
+    <div class="row">
+      <select id="dbGameSelect" style="flex:2"></select>
+      <button id="dbStepMove" type="button" style="flex:1">Próximo lance</button>
+      <button id="dbResetReplay" type="button" style="flex:0 0 auto;min-width:auto">Início</button>
+    </div>
+    <div class="db-stat-grid">
+      <div class="db-stat"><strong id="dbMoveFreq">0x</strong><span>Vezes jogado</span></div>
+      <div class="db-stat"><strong id="dbWdlStats">0V / 0D / 0E</strong><span>Vit / Der / Emp</span></div>
+      <div class="db-stat"><strong id="dbAccuracy">—</strong><span>Precisão</span></div>
+      <div class="db-stat"><strong id="dbRemaining">0</strong><span>Resto (lances)</span></div>
+    </div>
+    <div class="mini-card" id="dbRestOfGame">Nenhuma partida selecionada no banco de dados.</div>
+  </div>
+</div>
+
+<div class="card tab-panel" id="tournamentsTab" style="display:none">
+  <h3>Torneios Oficiais</h3>
+  <p class="sub">Organize competições, registre resultados e atualize os ratings automaticamente.</p>
+  <div class="row" style="margin-top:8px">
+    <select id="officialType">
+      <option value="weekly">Torneio Semanal</option>
+      <option value="candidates">Torneio de Candidatos</option>
+    </select>
+    <select id="officialFormat">
+      <option value="single">Turno Único</option>
+      <option value="double">Turno e Returno</option>
+    </select>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <input id="officialName" placeholder="Nome do torneio" style="flex:2">
+    <select id="officialClock" style="flex:1">
+      <option value="0+0">Corresp.</option>
+      <option value="180+2">Blitz 3+2</option>
+      <option value="300+0">Blitz 5+0</option>
+      <option value="600+0">Rápido 10+0</option>
+    </select>
+    <button id="officialCreate" class="primary">Criar</button>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <input id="officialPlayer" placeholder="Nickname do participante" style="flex:2">
+    <button id="officialAdd">Adicionar</button>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <button id="officialStart" class="primary">Iniciar torneio</button>
+    <button id="officialFinish" class="ok">Encerrar e premiar</button>
+  </div>
+  <div id="officialStatus" class="mini-card">Nenhum torneio oficial ativo.</div>
+  <div id="officialStandings"></div>
+  <div id="officialMatches"></div>
+</div>
+
+<div class="card tab-panel" id="rankingTab" style="display:none">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h3 style="margin:0">Ranking por Categoria</h3>
+    <select id="rankingCategorySelect" style="flex:0 0 auto">
+      <option value="blitz">Blitz</option>
+      <option value="rapid">Rápido</option>
+      <option value="bullet">Bullet</option>
+      <option value="classical">Clássico</option>
+      <option value="correspondence">Correspondência</option>
+    </select>
+  </div>
+  <div id="rankingTable"></div>
+</div>
+
+<div class="card tab-panel" id="studiesTab" style="display:none">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h3 style="margin:0">Estudos & Repertórios</h3>
+    <button type="button" id="btnOpenStudyCreator" class="primary" style="flex:0 0 auto">+ Criar Estudo</button>
+  </div>
+
+  <div id="studiesPublicListView">
+    <div id="studyList" class="study-cards-grid"></div>
+  </div>
+
+  <div id="studyViewerView" style="display:none;margin-top:10px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <button type="button" id="btnBackToStudies" style="flex:0 0 auto">← Voltar</button>
+      <div class="row" style="flex:0 0 auto;gap:6px">
+        <button type="button" id="btnViewerLike" class="like-btn">♥ <span id="viewerLikeCount">0</span></button>
+        <button type="button" id="btnViewerLoadBoard" class="ok" style="flex:0 0 auto;min-width:auto">Analisar no tabuleiro</button>
+        <button type="button" id="btnViewerEdit" class="primary" style="flex:0 0 auto;min-width:auto">Editar</button>
+        <button type="button" id="btnViewerDelete" class="err" style="flex:0 0 auto;min-width:auto">Apagar</button>
+      </div>
+    </div>
+    <h4 id="viewerStudyTitle" style="margin:4px 0 2px;font-size:1.05rem"></h4>
+    <div id="viewerStudyMeta" class="sub"></div>
+    <div id="viewerChapterPills" class="chapter-pills"></div>
+
+    <div class="study-board-frame" style="margin-top:8px">
+      <div id="viewerStudyBoard" class="study-board-grid"></div>
+      <svg class="arrow-svg" id="viewerArrowSvg" viewBox="0 0 800 800">
+        <defs>
+          <marker id="vah-green" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="#22c55e"/></marker>
+          <marker id="vah-red" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="#ef4444"/></marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="study-author-box" style="margin-top:10px">
+      <div style="font-weight:800;font-size:0.9rem;color:var(--acc)" id="viewerChapterTitle"></div>
+      <p id="viewerChapterNotes" style="margin:6px 0 0;font-size:0.84rem;line-height:1.5;white-space:pre-wrap"></p>
+    </div>
+  </div>
+
+  <div id="studyCreatorView" style="display:none;margin-top:10px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+      <button type="button" id="btnCancelStudyCreator" style="flex:0 0 auto">← Cancelar</button>
+      <span class="public-badge" id="creatorModeBadge">Novo Estudo</span>
+    </div>
+
+    <div class="study-author-box">
+      <label for="studyMainTitle" style="font-size:0.78rem">Título do Estudo</label>
+      <input id="studyMainTitle" placeholder="Título do estudo" style="width:100%">
+
+      <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px">
+        <span style="font-size:0.78rem;font-weight:700;color:var(--muted)">Capítulos:</span>
+        <div class="row" style="flex:0 0 auto;gap:6px">
+          <button type="button" id="studyAddChapterBtn" class="primary" style="flex:0 0 auto;min-width:auto;padding:5px 10px">+ Capítulo</button>
+          <button type="button" id="studyDelChapterBtn" class="err" style="flex:0 0 auto;min-width:auto;padding:5px 10px">Remover</button>
+        </div>
+      </div>
+      <div id="creatorChapterPills" class="chapter-pills"></div>
+
+      <label for="studyTitle" style="font-size:0.78rem">Título do Capítulo</label>
+      <input id="studyTitle" placeholder="Título do capítulo" style="width:100%">
+
+      <div class="piece-palette" role="group" aria-label="Selecionar peça ou apagar">
+        <button type="button" class="piece-pick-btn active" data-piece="1" id="pickWhiteBtn"><span class="piece-dot w"></span> Branca</button>
+        <button type="button" class="piece-pick-btn" data-piece="2" id="pickBlackBtn"><span class="piece-dot b"></span> Preta</button>
+        <button type="button" class="piece-pick-btn" data-piece="0" id="pickEraseBtn"><span class="piece-dot x">✕</span> Apagar</button>
+      </div>
+      <input type="hidden" id="editorPiece" value="1">
+
+      <div class="row" style="justify-content:center;gap:6px;margin-bottom:8px">
+        <button type="button" class="tool-btn active" id="stToolMove">Peças</button>
+        <button type="button" class="tool-btn" id="stToolMark">Marcar Casa</button>
+        <button type="button" class="tool-btn" id="stToolArrowG">Seta Verde</button>
+        <button type="button" class="tool-btn" id="stToolArrowR">Seta Vermelha</button>
+        <button type="button" class="tool-btn" id="stToolClearDraw">Limpar Desenhos</button>
+      </div>
+
+      <div class="study-board-frame">
+        <div id="studyPublicBoard" class="study-board-grid"></div>
+        <svg class="arrow-svg" id="studyArrowSvg" viewBox="0 0 800 800">
+          <defs>
+            <marker id="sah-green" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="#22c55e"/></marker>
+            <marker id="sah-red" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="#ef4444"/></marker>
+          </defs>
+        </svg>
+      </div>
+
+      <div class="row" style="margin-top:8px">
+        <select id="editorTurn" style="flex:1">
+          <option value="1">Vez das Brancas</option>
+          <option value="2">Vez das Pretas</option>
+        </select>
+        <button id="studyNewPos" type="button" style="flex:1">Limpar tabuleiro</button>
+      </div>
+
+      <label for="studyNotes" style="font-size:0.78rem;display:block;margin-top:8px">Anotações do capítulo</label>
+      <textarea id="studyNotes" rows="3" placeholder="Anotações desta posição..."></textarea>
+
+      <div class="row" style="margin-top:10px">
+        <button id="studySave" class="ok" type="button">Salvar e Publicar Estudo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card tab-panel" id="puzzlesTab" style="display:none">
+  <h3>Problemas Táticos</h3>
+  <p class="sub">Treine captura por salto, fechamento de retângulos e vantagem material.</p>
+  <div class="row" style="margin-top:8px">
+    <select id="puzzlePresetSelect" style="flex:2">
+      <option value="0">Problema 1: Captura direta em 1 lance</option>
+      <option value="1">Problema 2: Fechar forma retangular</option>
+      <option value="2">Problema 3: Pressão central e bloqueio</option>
+      <option value="3">Problema 4: Controle de canto</option>
+    </select>
+    <button id="btnLoadPuzzle" class="primary" type="button">Jogar</button>
+    <button id="btnQuickSolution" class="ok" type="button">Ver solução</button>
+  </div>
+  <div class="mini-card" id="puzzleHintBox">Escolha um problema e clique em Jogar.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="gameSummary" class="summary-overlay" style="display:none" role="dialog" aria-modal="true">
+  <div class="summary-card">
+    <h2 id="summaryTitle" style="margin:0 0 8px">Partida encerrada</h2>
+    <p id="summaryText" style="margin:0 0 8px;line-height:1.5"></p>
+    <div id="summaryStats" class="sub"></div>
+    <div id="postGameMoveAnalysis" class="analysis-list"></div>
+    <button id="summaryClose" class="primary" style="width:100%;margin-top:14px">Fechar resumo</button>
+  </div>
+</div><script>
+const GAS_URL = "https://script.google.com/macros/s/AKfycbwBAEMS31l-RAnDuyaxR15of41xvp_SEUm2yJmx8e-MXOOSYa5zVh38iJlD1uo7qyCE0w/exec";
+const FILES = ['a','b','c','d','e','f','g','h'];
+const STORE_PROFILE = 'tagmata_profile_v29';
+const STORE_STUDIES = 'tagmata_studies_v29';
+const LIKED_STUDIES_KEY = 'tagmata_liked_v29';
+const STORE_PLAYERS = 'tagmata_players_v29';
+const STORE_OFFICIAL_TOURN = 'tagmata_official_tourn_v29';
+const DB_GAMES_KEY = 'tagmata_games_db_v29';
+
+const RATING_LABELS = {
+  bullet: 'Bullet',
+  blitz: 'Blitz',
+  rapid: 'Rápido',
+  classical: 'Clássico',
+  correspondence: 'Corresp.'
+};
+
+function defaultProfile() {
+  return {
+    nick: 'Jogador',
+    country: 'BR',
+    bio: '',
+    createdAt: new Date().toLocaleDateString('pt-BR'),
+    elo: 1000,
+    ratings: {
+      bullet: { elo: 1000, peak: 1000, games: 0 },
+      blitz: { elo: 1000, peak: 1000, games: 0 },
+      rapid: { elo: 1000, peak: 1000, games: 0 },
+      classical: { elo: 1000, peak: 1000, games: 0 },
+      correspondence: { elo: 1000, peak: 1000, games: 0 }
+    },
+    stats: { wins: 0, draws: 0, losses: 0, streak: 0, peakElo: 1000 },
+    titles: [],
+    weeklyTitles: 0,
+    weeklyPerfect: 0
+  };
+}
+
+let profile = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_PROFILE) || localStorage.getItem('tagmata_profile_v22') || 'null');
+    const base = defaultProfile();
+    if (!saved) return base;
+    return {
+      ...base,
+      ...saved,
+      ratings: { ...base.ratings, ...(saved.ratings || {}) },
+      stats: { ...base.stats, ...(saved.stats || {}) }
+    };
+  } catch (e) {
+    return defaultProfile();
+  }
+})();
+
+let knownPlayers = JSON.parse(localStorage.getItem(STORE_PLAYERS) || '{}');
+let officialTournament = JSON.parse(localStorage.getItem(STORE_OFFICIAL_TOURN) || 'null');
+
+let board = new Uint8Array(64);
+let turn = 1;
+let plyCount = 0;
+let gameOver = false;
+let selectedSq = -1;
+let pendingShapes = [];
+let usedShapes = new Set();
+let extraActionActive = false;
+let lastMoveSquares = [];
+let historyStack = [];
+let moveNotations = [];
+let shapesCount = { 1: 0, 2: 0 };
+let prevEval = 0;
+let hintSquares = [];
+let positionCounts = new Map();
+let clockHalvedAt400 = false;
+
+let activeTool = 'play';
+let markedSquares = new Map();
+let arrows = [];
+let arrowStart = -1;
+
+let online = {
+  active: false, room: '', role: 0, ts: 0, timer: null, drawOffer: 0,
+  whiteNick: 'Brancas', whiteElo: 1000, blackNick: 'Pretas', blackElo: 1000,
+  ratingApplied: false
+};
+
+let clockState = { base: 0, inc: 0, white: 0, black: 0, last: 0, running: false, interval: null };
+
+const boardEl = document.getElementById('board');
+const arrowSvg = document.getElementById('arrowSvg');
+const sqEls = [];
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function escapeHtml(x) {
+  return String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function idx(r, c) { return r * 8 + c; }
+function rc(i) { return [i >> 3, i & 7]; }
+function sqName(i) { return FILES[i & 7] + (8 - (i >> 3)); }
+
+function getRequiredPieceDiff(currentPly) {
+  return Math.max(1, 3 - Math.floor(currentPly / 100));
+}
+
+function getActiveRatingCategory() {
+  const val = document.getElementById('clockMode')?.value || '0+0';
+  const [base, inc] = val.split('+').map(Number);
+  const totalEst = base + inc * 40;
+  if (!base) return 'correspondence';
+  if (totalEst <= 120) return 'bullet';
+  if (totalEst <= 420) return 'blitz';
+  if (totalEst <= 900) return 'rapid';
+  return 'classical';
+}
+
+function calcTagmataEloDelta(myElo, oppElo, result) {
+  const diff = Math.abs(myElo - oppElo);
+  if (myElo === oppElo) return result === 1 ? 20 : result === 0.5 ? 0 : -20;
+  if (myElo > oppElo) {
+    if (result === 1) return Math.max(0.5, 20 - diff * 0.02);
+    if (result === 0.5) return -diff * 0.02;
+    return -20 - diff * 0.02;
+  }
+  return -calcTagmataEloDelta(oppElo, myElo, 1 - result);
+}
+
+function updateTitles() {
+  const maxElo = Math.max(
+    profile.elo || 1000,
+    ...Object.values(profile.ratings || {}).map(r => r.elo || 1000)
+  );
+  const awards = [];
+  if (maxElo >= 1250) awards.push('CM');
+  if (maxElo >= 1500 || profile.weeklyPerfect > 0) awards.push('MF');
+  if (maxElo >= 1750 || profile.weeklyTitles >= 3) awards.push('MI');
+  if (maxElo >= 2000 || profile.weeklyPerfect >= 3) awards.push('GM');
+  for (const t of awards) {
+    if (!profile.titles.includes(t)) profile.titles.push(t);
+  }
+}
+
+function titleOf(p) {
+  const list = p.titles || [];
+  return ['GM', 'MI', 'MF', 'CM'].find(t => list.includes(t)) || '—';
+}
+
+function saveProfile() {
+  updateTitles();
+  localStorage.setItem(STORE_PROFILE, JSON.stringify(profile));
+  const cat = getActiveRatingCategory();
+  const catElo = Math.round(profile.ratings[cat]?.elo || profile.elo || 1000);
+  const titleBadge = titleOf(profile);
+  const displayNick = titleBadge !== '—' ? `[${titleBadge}] ${profile.nick}` : profile.nick;
+
+  document.getElementById('nickInput').value = profile.nick;
+  document.getElementById('stCategoryLabel').textContent = `Elo ${RATING_LABELS[cat]}`;
+  document.getElementById('stMyElo').textContent = catElo;
+  document.getElementById('topBarUserBadge').textContent = `${profile.nick} · ${catElo}`;
+
+  if (!online.active) {
+    document.getElementById('onlineStatus').textContent = `Offline • ${displayNick} (${RATING_LABELS[cat]}: ${catElo})`;
+    document.getElementById('pWhiteName').textContent = displayNick;
+    document.getElementById('pWhiteElo').textContent = catElo;
+    const botNames = {
+      beginner: 'Synthesia Iniciante',
+      easy: 'Synthesia Fácil',
+      intermediate: 'Synthesia 2.9',
+      advanced: 'Synthesia Avançada',
+      expert: 'Synthesia Mestre'
+    };
+    const botElos = { beginner: 800, easy: 1050, intermediate: 1350, advanced: 1650, expert: 2000 };
+    const lvl = document.getElementById('botLevel')?.value || 'intermediate';
+    document.getElementById('pBlackName').textContent = document.getElementById('modeSel')?.value === 'free' ? '2º Jogador (Local)' : botNames[lvl];
+    document.getElementById('pBlackElo').textContent = document.getElementById('modeSel')?.value === 'free' ? catElo : botElos[lvl];
+  }
+  rememberPlayer(profile.nick, profile);
+  renderAccountDetails();
+}
+
+function rememberPlayer(nick, p) {
+  knownPlayers[nick] = {
+    nick,
+    country: p.country || 'BR',
+    elo: Number(p.elo || 1000),
+    ratings: p.ratings || defaultProfile().ratings,
+    titles: p.titles || [],
+    weeklyTitles: p.weeklyTitles || 0,
+    weeklyPerfect: p.weeklyPerfect || 0
+  };
+  localStorage.setItem(STORE_PLAYERS, JSON.stringify(knownPlayers));
+}
+
+function renderAccountDetails() {
+  const s = profile.stats || { wins: 0, draws: 0, losses: 0, streak: 0, peakElo: 1000 };
+  const total = (s.wins || 0) + (s.draws || 0) + (s.losses || 0);
+  const winRate = total > 0 ? Math.round(((s.wins + s.draws * 0.5) / total) * 100) : 0;
+  const activeCat = getActiveRatingCategory();
+
+  const elTitle = document.getElementById('settingsTitle');
+  if (elTitle) elTitle.textContent = titleOf(profile);
+  const elGames = document.getElementById('accGamesTotal');
+  if (elGames) elGames.textContent = total;
+  const elWdl = document.getElementById('accWdlSummary');
+  if (elWdl) elWdl.textContent = `${s.wins}/${s.draws}/${s.losses}`;
+  const elWr = document.getElementById('accWinRate');
+  if (elWr) elWr.textContent = `${winRate}%`;
+  const elPeak = document.getElementById('accPeakElo');
+  if (elPeak) elPeak.textContent = Math.round(s.peakElo || profile.elo || 1000);
+  const elStreak = document.getElementById('accStreak');
+  if (elStreak) elStreak.textContent = s.streak > 0 ? `+${s.streak}` : String(s.streak || 0);
+  const elWt = document.getElementById('accWeeklyTitles');
+  if (elWt) elWt.textContent = profile.weeklyTitles || 0;
+  const elDate = document.getElementById('accCreatedAt');
+  if (elDate) elDate.textContent = profile.createdAt || 'Hoje';
+
+  const grid = document.getElementById('accountRatingsGrid');
+  if (grid) {
+    grid.innerHTML = Object.keys(RATING_LABELS).map(cat => {
+      const r = profile.ratings[cat] || { elo: 1000, peak: 1000, games: 0 };
+      return `
+        <div class="rating-tile ${cat === activeCat ? 'active-cat' : ''}">
+          <span class="cat">${RATING_LABELS[cat]}</span>
+          <span class="num">${Math.round(r.elo)}</span>
+          <span class="rd">${r.games} jg · máx ${Math.round(r.peak)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+// === NAVEGAÇÃO E DESTAQUE DA ABA ATIVA ===
+const PAGE_TITLES = {
+  home: 'Início',
+  analysis: 'Análise Livre',
+  'vs-ai': 'Contra Synthesia 2.9',
+  'online-play': 'Online & Comunidade',
+  puzzles: 'Problemas Táticos',
+  studies: 'Estudos',
+  tournaments: 'Torneios',
+  ranking: 'Ranking',
+  settings: 'Conta & Configurações',
+  game: 'Tabuleiro'
+};
+
+function setPage(page) {
+  document.body.classList.remove('in-game', 'in-settings', 'in-community', 'in-studies', 'in-tournaments', 'in-ranking', 'analysis-active');
+  document.getElementById('homeScreen').style.display = 'none';
+  document.getElementById('settingsScreen').style.display = 'none';
+  document.getElementById('communityScreen').style.display = 'none';
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+
+  const navPageMap = { game: document.getElementById('modeSel')?.value === 'free' ? 'analysis' : 'vs-ai' };
+  const activeNavKey = navPageMap[page] || page;
+  document.querySelectorAll('#bottomNav button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.page === activeNavKey);
+  });
+
+  const label = PAGE_TITLES[page] || 'Tagmatá';
+  document.getElementById('activeTabLabel').textContent = label;
+  document.getElementById('menuHome').style.visibility = page === 'home' ? 'hidden' : 'visible';
+
+  if (page === 'home') {
+    document.getElementById('homeScreen').style.display = 'block';
+  } else if (page === 'analysis') {
+    document.body.classList.add('in-game', 'analysis-active');
+    online.active = false;
+    document.getElementById('modeSel').value = 'free';
+    saveProfile();
+    render();
+  } else if (page === 'vs-ai') {
+    document.body.classList.add('in-game');
+    online.active = false;
+    document.getElementById('modeSel').value = 'aiB';
+    saveProfile();
+    render();
+  } else if (page === 'game') {
+    document.body.classList.add('in-game');
+    if (!online.active && document.getElementById('modeSel').value === 'free') {
+      document.body.classList.add('analysis-active');
+    }
+    saveProfile();
+    render();
+  } else if (page === 'online-play') {
+    document.getElementById('communityScreen').style.display = 'block';
+  } else if (page === 'settings') {
+    document.getElementById('settingsScreen').style.display = 'block';
+    document.getElementById('settingsNick').value = profile.nick || 'Jogador';
+    document.getElementById('settingsCountry').value = profile.country || 'BR';
+    document.getElementById('settingsBio').value = profile.bio || '';
+    renderAccountDetails();
+  } else if (page === 'studies') {
+    document.getElementById('studiesTab').style.display = 'block';
+    showStudiesListView();
+  } else if (page === 'tournaments') {
+    document.getElementById('tournamentsTab').style.display = 'block';
+    renderOfficialTournament();
+  } else if (page === 'ranking') {
+    document.getElementById('rankingTab').style.display = 'block';
+    renderRanking();
+  } else if (page === 'puzzles') {
+    document.getElementById('puzzlesTab').style.display = 'block';
+  }
+}
+
+document.querySelectorAll('#bottomNav button').forEach(btn => {
+  btn.addEventListener('click', () => setPage(btn.dataset.page));
+});
+document.getElementById('menuHome').onclick = () => setPage('home');
+document.getElementById('homeOnline').onclick = () => setPage('online-play');
+document.getElementById('homeAI').onclick = () => { setPage('vs-ai'); resetGame(); };
+document.getElementById('homeTournaments').onclick = () => setPage('tournaments');
+document.getElementById('homeStudies').onclick = () => setPage('studies');
+document.getElementById('homeSettings').onclick = () => setPage('settings');
+
+document.getElementById('settingsSave').onclick = () => {
+  const nick = document.getElementById('settingsNick').value.trim();
+  if (!nick) return toast('Digite um nickname válido.');
+  profile.nick = nick;
+  profile.country = document.getElementById('settingsCountry').value;
+  profile.bio = document.getElementById('settingsBio').value.trim();
+  saveProfile();
+  toast('Informações da conta atualizadas!');
+};
+
+// === TABULEIRO & REGRAS ===
+function initBoardUI() {
+  boardEl.innerHTML = '';
+  for (let i = 0; i < 64; i++) {
+    const [r, c] = rc(i);
+    const d = document.createElement('div');
+    d.className = 'sq' + ((r + c) % 2 ? ' dark' : '');
+    if (r === 7) d.innerHTML += `<span class="coord f">${FILES[c]}</span>`;
+    if (c === 0) d.innerHTML += `<span class="coord r">${8 - r}</span>`;
+    const p = document.createElement('div');
+    p.className = 'piece';
+    p.style.display = 'none';
+    d.appendChild(p);
+    d.addEventListener('pointerdown', e => { e.preventDefault(); onSquareTap(i); });
+    boardEl.appendChild(d);
+    sqEls.push({ sq: d, pc: p });
+  }
+}
+
+document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTool = btn.dataset.tool;
+    arrowStart = -1;
+  };
+});
+
+document.getElementById('btnClearDraw').onclick = () => {
+  markedSquares.clear();
+  arrows = [];
+  arrowStart = -1;
+  renderDrawings();
+  toast('Setas e marcações limpas.');
+};
+
+function renderDrawings() {
+  for (let i = 0; i < 64; i++) {
+    const el = sqEls[i].sq;
+    el.classList.remove('mark-red', 'mark-green', 'mark-blue');
+    if (markedSquares.has(i)) el.classList.add(markedSquares.get(i));
+  }
+  const defs = arrowSvg.querySelector('defs').outerHTML;
+  let lines = '';
+  for (const a of arrows) {
+    const [r1, c1] = rc(a.from), [r2, c2] = rc(a.to);
+    const colHex = a.color === 'green' ? '#22c55e' : '#ef4444';
+    lines += `<line x1="${c1 * 100 + 50}" y1="${r1 * 100 + 50}" x2="${c2 * 100 + 50}" y2="${r2 * 100 + 50}" stroke="${colHex}" stroke-width="14" stroke-linecap="round" opacity="0.85" marker-end="url(#ah-${a.color})"/>`;
+  }
+  arrowSvg.innerHTML = defs + lines;
+}
+
+function handleDrawingTap(i) {
+  if (activeTool === 'mark') {
+    const cur = markedSquares.get(i);
+    if (!cur) markedSquares.set(i, 'mark-red');
+    else if (cur === 'mark-red') markedSquares.set(i, 'mark-green');
+    else if (cur === 'mark-green') markedSquares.set(i, 'mark-blue');
+    else markedSquares.delete(i);
+    renderDrawings();
+    return true;
+  }
+  if (activeTool.startsWith('arrow-')) {
+    const color = activeTool.split('-')[1];
+    if (arrowStart === -1) {
+      arrowStart = i;
+      toast('Toque na casa de destino da seta');
+    } else {
+      if (arrowStart !== i) {
+        const ex = arrows.findIndex(a => a.from === arrowStart && a.to === i);
+        if (ex >= 0) arrows.splice(ex, 1);
+        else arrows.push({ from: arrowStart, to: i, color });
+      }
+      arrowStart = -1;
+      renderDrawings();
+    }
+    return true;
+  }
+  return false;
+}
+
+function getLegalMovesForPiece(b, from, side) {
+  const [r, c] = rc(from);
+  const enemy = side === 1 ? 2 : 1;
+  const moves = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr, nc = c + dc;
+      if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+      const ni = idx(nr, nc);
+      if (b[ni] === 0) {
+        moves.push({ type: 'move', from, to: ni });
+      } else if (b[ni] === enemy) {
+        const jr = nr + dr, jc = nc + dc;
+        if (jr >= 0 && jr <= 7 && jc >= 0 && jc <= 7) {
+          const ji = idx(jr, jc);
+          if (b[ji] === 0) moves.push({ type: 'jump', from, to: ji, cap: ni });
+        } else {
+          moves.push({ type: 'edge', from, to: ni, cap: ni });
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+function findClosedShapes(b, side, usedSet) {
+  const enemy = side === 1 ? 2 : 1;
+  const found = [];
+  for (let r1 = 0; r1 < 7; r1++) {
+    for (let r2 = r1 + 1; r2 < 8; r2++) {
+      for (let c1 = 0; c1 < 7; c1++) {
+        for (let c2 = c1 + 1; c2 < 8; c2++) {
+          const cA = idx(r1, c1), cB = idx(r1, c2), cC = idx(r2, c1), cD = idx(r2, c2);
+          if (b[cA] === side && b[cB] === side && b[cC] === side && b[cD] === side) {
+            const key = `${side}:${cA}-${cD}`;
+            if (usedSet && usedSet.has(key)) continue;
+            const targets = [];
+            for (let rr = r1; rr <= r2; rr++) {
+              for (let cc = c1; cc <= c2; cc++) {
+                const ii = idx(rr, cc);
+                if (b[ii] === enemy) targets.push(ii);
+              }
+            }
+            if (targets.length > 0) found.push({ key, label: `x${sqName(cA)}-${sqName(cD)}`, targets });
+          }
+        }
+      }
+    }
+  }
+  return found;
+}
+
+function saveSnapshot() {
+  historyStack.push({
+    board: new Uint8Array(board), turn, plyCount, gameOver,
+    usedShapes: new Set(usedShapes), lastMoveSquares: [...lastMoveSquares],
+    moveNotations: [...moveNotations], shapesCount: { ...shapesCount }, prevEval
+  });
+}
+
+function canLocalAct() {
+  if (gameOver) return false;
+  if (online.active && turn !== online.role) { toast('Aguarde o turno do oponente!'); return false; }
+  const mode = document.getElementById('modeSel').value;
+  if (!online.active) {
+    if (mode === 'aiB' && turn === 2) return false;
+    if (mode === 'aiW' && turn === 1) return false;
+  }
+  return true;
+}
+
+function onSquareTap(i) {
+  if (handleDrawingTap(i)) return;
+  if (!canLocalAct()) return;
+  if (pendingShapes.length > 0) { toast('Escolha capturar a forma ou clicar em Não Capturar.'); return; }
+  hintSquares = [];
+
+  if (selectedSq !== -1) {
+    const legal = getLegalMovesForPiece(board, selectedSq, turn);
+    const chosen = legal.find(m => m.to === i);
+    if (chosen) { executeMove(chosen, false); return; }
+  }
+  if (board[i] === turn) {
+    selectedSq = (selectedSq === i) ? -1 : i;
+    render();
+    return;
+  }
+  if (board[i] === 0 && !extraActionActive) {
+    selectedSq = -1;
+    executeMove({ type: 'place', to: i }, false);
+  } else if (board[i] === 0 && extraActionActive) {
+    toast('Na ação extra você só pode mover ou capturar peça!');
+  }
+}
+
+function renderShapeChoices() {
+  const box = document.getElementById('shapeChoices');
+  box.innerHTML = '';
+  pendingShapes.forEach((sh, i) => {
+    const b = document.createElement('button');
+    b.className = i === 0 ? 'ok' : 'primary';
+    b.textContent = `${sh.label} (${sh.targets.length} peça${sh.targets.length > 1 ? 's' : ''})`;
+    b.onclick = () => resolveChosenShape(i);
+    box.appendChild(b);
+  });
+}
+
+function resolveChosenShape(i) {
+  if (!pendingShapes[i]) return;
+  const s = pendingShapes[i];
+  s.targets.forEach(t => board[t] = 0);
+  usedShapes.add(s.key);
+  shapesCount[turn]++;
+  const lastN = moveNotations.pop() || '';
+  pendingShapes = [];
+  document.getElementById('shapeBanner').style.display = 'none';
+  document.getElementById('shapeChoices').innerHTML = '';
+  finishTurn(`${lastN} (${s.label})`, s.targets.length);
+}
+
+document.getElementById('btnExecShape').onclick = () => resolveChosenShape(0);
+document.getElementById('btnSkipShape').onclick = () => {
+  if (!pendingShapes.length) return;
+  pendingShapes = [];
+  document.getElementById('shapeBanner').style.display = 'none';
+  document.getElementById('shapeChoices').innerHTML = '';
+  extraActionActive = true;
+  document.getElementById('extraBanner').style.display = 'flex';
+  render();
+};
+document.getElementById('btnEndExtra').onclick = () => {
+  extraActionActive = false;
+  document.getElementById('extraBanner').style.display = 'none';
+  const lastN = moveNotations.pop() || '';
+  finishTurn(lastN, 0);
+};
+
+function executeMove(mv, isAI) {
+  if (!isAI && !extraActionActive && !online.active) saveSnapshot();
+  let note = '', captured = 0;
+
+  if (mv.type === 'place') {
+    board[mv.to] = turn;
+    note = '+' + sqName(mv.to);
+    lastMoveSquares = [mv.to];
+  } else if (mv.type === 'move') {
+    board[mv.to] = turn;
+    board[mv.from] = 0;
+    note = sqName(mv.from) + '-' + sqName(mv.to);
+    lastMoveSquares = [mv.from, mv.to];
+  } else {
+    board[mv.to] = turn;
+    board[mv.from] = 0;
+    if (mv.cap !== mv.to) board[mv.cap] = 0;
+    note = sqName(mv.from) + 'x' + sqName(mv.cap);
+    captured = 1;
+    lastMoveSquares = [mv.from, mv.to];
+  }
+
+  selectedSq = -1;
+  const shapes = findClosedShapes(board, turn, usedShapes);
+
+  if (shapes.length > 0 && !extraActionActive) {
+    if (isAI) {
+      shapes.sort((a, b) => b.targets.length - a.targets.length);
+      const bestS = shapes[0];
+      bestS.targets.forEach(t => board[t] = 0);
+      usedShapes.add(bestS.key);
+      shapesCount[turn]++;
+      note += ` (${bestS.label})`;
+      captured += bestS.targets.length;
+      finishTurn(note, captured);
+    } else {
+      pendingShapes = shapes;
+      moveNotations.push(note);
+      document.getElementById('shapeText').textContent = `${shapes.length} forma(s) fechada(s): escolha qual ativar`;
+      document.getElementById('shapeBanner').style.display = 'flex';
+      renderShapeChoices();
+      render();
+    }
+    return;
+  }
+  finishTurn(note, captured);
+}
+
+function finishTurn(note, captured) {
+  const mover = turn;
+  if (extraActionActive) {
+    extraActionActive = false;
+    document.getElementById('extraBanner').style.display = 'none';
+    const prevN = moveNotations.pop() || '';
+    note = prevN + ' → ' + note;
+  }
+  moveNotations.push(note);
+  plyCount++;
+
+  if (clockState.base) {
+    if (mover === 1) clockState.white += clockState.inc;
+    else clockState.black += clockState.inc;
+    renderClock();
+    startClock();
+  }
+
+  if (!online.active) {
+    const quickScore = evaluateBoard29(board);
+    classifyLastMove(prevEval, quickScore, mover, captured, note);
+    prevEval = quickScore;
+  }
+
+  turn = turn === 1 ? 2 : 1;
+  checkGameEnd();
+  render();
+  if (online.active) pushOnlineState();
+  scheduleAIIfNeeded();
+}
+
+function classifyLastMove(oldEv, newEv, mover, captured, note) {
+  const diff = mover === 1 ? (newEv - oldEv) : (oldEv - newEv);
+  let title = '• Bom', desc = 'Mantém o equilíbrio da posição', col = '#94a3b8';
+  if (captured >= 2 || diff >= 210) { title = '!! Brilhante'; desc = 'Lance tático decisivo com ganho material'; col = '#22d3ee'; }
+  else if (diff >= 110) { title = '! Excelente'; desc = 'Ganha vantagem clara ou recupera o jogo'; col = '#38bdf8'; }
+  else if (diff >= 30) { title = '✓ Melhor'; desc = 'Escolha mais precisa na posição'; col = '#22c55e'; }
+  else if (diff >= -35) { title = '• Bom'; desc = 'Lance sólido e consistente'; col = '#cbd5e1'; }
+  else if (diff >= -90) { title = '?! Imprecisão'; desc = 'Permite contra-jogo ao oponente'; col = '#f59e0b'; }
+  else if (diff >= -180) { title = '? Erro'; desc = 'Perde vantagem posicional ou material'; col = '#f97316'; }
+  else { title = '?? Erro grave'; desc = 'Permite fechamento de forma ou captura imediata'; col = '#ef4444'; }
+
+  document.getElementById('gradeTitle').textContent = title;
+  document.getElementById('gradeTitle').style.color = col;
+  document.getElementById('gradeDesc').textContent = desc;
+  document.getElementById('gradeMove').textContent = note;
+  document.getElementById('gradeBox').style.borderLeftColor = col;
+}
+
+function countPieces(b) {
+  let w = 0, bl = 0, emp = 0;
+  for (let i = 0; i < 64; i++) {
+    if (b[i] === 1) w++;
+    else if (b[i] === 2) bl++;
+    else emp++;
+  }
+  return { w, bl, emp };
+}
+
+function recordMatchOutcome(winSide, oppElo = 1350, mySide = 1) {
+  const cat = getActiveRatingCategory();
+  const rObj = profile.ratings[cat] || { elo: 1000, peak: 1000, games: 0 };
+  const res = winSide === 0 ? 0.5 : (winSide === mySide ? 1 : 0);
+  const delta = Number(calcTagmataEloDelta(rObj.elo, oppElo, res).toFixed(1));
+
+  rObj.elo = Math.max(100, Number((rObj.elo + delta).toFixed(1)));
+  rObj.peak = Math.max(rObj.peak || 1000, rObj.elo);
+  rObj.games = (rObj.games || 0) + 1;
+  profile.ratings[cat] = rObj;
+
+  if (cat === 'blitz' || !profile.elo) profile.elo = rObj.elo;
+  profile.stats.peakElo = Math.max(profile.stats.peakElo || 1000, rObj.elo);
+
+  if (res === 1) {
+    profile.stats.wins++;
+    profile.stats.streak = Math.max(1, (profile.stats.streak || 0) + 1);
+  } else if (res === 0) {
+    profile.stats.losses++;
+    profile.stats.streak = Math.min(-1, (profile.stats.streak || 0) - 1);
+  } else {
+    profile.stats.draws++;
+    profile.stats.streak = 0;
+  }
+  saveProfile();
+  return { delta, newElo: rObj.elo, cat };
+}
+
+function checkGameEnd(forcedResult = null) {
+  const { w, bl, emp } = countPieces(board);
+  let resText = null, winSide = 0;
+
+  if (forcedResult === 0.5) {
+    resText = '½-½ Acordo Mútuo';
+    winSide = 0;
+  } else {
+    // 1. Lance 400: corta 50% do tempo de ambos os relógios
+    if (plyCount === 400 && !clockHalvedAt400 && clockState.base > 0) {
+      clockHalvedAt400 = true;
+      clockState.white = Math.max(1, Math.floor(clockState.white * 0.5));
+      clockState.black = Math.max(1, Math.floor(clockState.black * 0.5));
+      renderClock();
+      toast('Lance 400! O tempo de ambos os relógios foi reduzido em 50%!');
+    }
+
+    // 2. Empate por tríplice repetição
+    const posKey = String(boardHash(board, turn));
+    const repCount = (positionCounts.get(posKey) || 0) + 1;
+    positionCounts.set(posKey, repCount);
+    if (repCount >= 3) {
+      resText = '½-½ Empate por Tríplice Repetição';
+      winSide = 0;
+    }
+
+    // 3. Regra de diferença material (contabilizada no turno das Pretas)
+    if (!resText && turn === 2) {
+      const reqDiff = getRequiredPieceDiff(plyCount);
+      const diff = w - bl;
+      if (Math.abs(diff) >= reqDiff) {
+        if (diff > 0) {
+          resText = `1-0 Vitória das Brancas (dif. +${diff} ≥ ${reqDiff})`;
+          winSide = 1;
+        } else {
+          resText = `0-1 Vitória das Pretas (dif. +${Math.abs(diff)} ≥ ${reqDiff})`;
+          winSide = 2;
+        }
+      }
+    }
+
+    // 4. Tabuleiro cheio
+    if (!resText && emp === 0) {
+      if (w > bl) { resText = '1-0 Vitória das Brancas'; winSide = 1; }
+      else if (bl > w) { resText = '0-1 Vitória das Pretas'; winSide = 2; }
+      else { resText = '½-½ Empate (Tabuleiro cheio)'; winSide = 0; }
+    }
+  }
+
+  if (resText) {
+    gameOver = true;
+    clockState.running = false;
+    const mode = document.getElementById('modeSel').value;
+    let ratingNote = '';
+    if (online.active && !online.ratingApplied) {
+      online.ratingApplied = true;
+      const oppElo = online.role === 1 ? online.blackElo : online.whiteElo;
+      const upd = recordMatchOutcome(winSide, oppElo, online.role);
+      ratingNote = ` (${RATING_LABELS[upd.cat]}: ${upd.delta >= 0 ? '+' : ''}${upd.delta})`;
+    } else if (!online.active && (mode === 'aiB' || mode === 'aiW')) {
+      const botElos = { beginner: 800, easy: 1050, intermediate: 1350, advanced: 1650, expert: 2000 };
+      const oppElo = botElos[document.getElementById('botLevel').value] || 1350;
+      const upd = recordMatchOutcome(winSide, oppElo, mode === 'aiB' ? 1 : 2);
+      ratingNote = ` (${RATING_LABELS[upd.cat]}: ${upd.delta >= 0 ? '+' : ''}${upd.delta})`;
+    }
+
+    const outcomeTag = winSide === 0 ? 'draw' : (winSide === 1 ? 'win' : 'loss');
+    saveCurrentGameToDb(outcomeTag);
+    toast('Fim de jogo: ' + resText + ratingNote);
+    showGameSummary(resText + ratingNote);
+    return;
+  }
+
+  // 5. Bloqueio mútuo
+  if (!generateAllMoves(board, turn).length) {
+    const other = turn === 1 ? 2 : 1;
+    if (!generateAllMoves(board, other).length) {
+      gameOver = true;
+      saveCurrentGameToDb('draw');
+      toast('Empate: ambos os lados sem lances legais.');
+      showGameSummary('½-½ Bloqueio Mútuo');
+    } else {
+      turn = other;
+      moveNotations.push('Passe (sem lances)');
+      toast(`${other === 1 ? 'Brancas' : 'Pretas'} passam a vez por bloqueio.`);
+    }
+  }
+}
+
+function showGameSummary(headline = 'Partida encerrada') {
+  const c = countPieces(board);
+  document.getElementById('summaryTitle').textContent = headline;
+  document.getElementById('summaryText').textContent = `Placar final: ${c.w} Brancas × ${c.bl} Pretas em ${plyCount} lances.`;
+  document.getElementById('summaryStats').textContent = `Formas ativadas: ${shapesCount[1] || 0} Brancas · ${shapesCount[2] || 0} Pretas.`;
+  const listEl = document.getElementById('postGameMoveAnalysis');
+  listEl.innerHTML = moveNotations.slice(-20).map((mv, i) =>
+    `<div class="analysis-row"><span><b>#${moveNotations.length - Math.min(20, moveNotations.length) + i + 1}:</b> ${escapeHtml(mv)}</span><span>${mv.includes('x') || mv.includes('(') ? 'Tático' : 'Posicional'}</span></div>`
+  ).join('') || '<div class="analysis-row"><span>Sem lances registrados.</span></div>';
+  document.getElementById('gameSummary').style.display = 'grid';
+}
+document.getElementById('summaryClose').onclick = () => document.getElementById('gameSummary').style.display = 'none';
+
+// === ENGINE SYNTHESIA 2.9 ===
+const PST_WEIGHTS = new Int16Array([
+  36, 12, 14, 14, 14, 14, 12, 36,
+  12,  8, 12, 14, 14, 12,  8, 12,
+  14, 12, 20, 24, 24, 20, 12, 14,
+  14, 14, 24, 30, 30, 24, 14, 14,
+  14, 14, 24, 30, 30, 24, 14, 14,
+  14, 12, 20, 24, 24, 20, 12, 14,
+  12,  8, 12, 14, 14, 12,  8, 12,
+  36, 12, 14, 14, 14, 14, 12, 36
+]);
+
+function evaluateBoard29(b) {
+  let score = 0;
+  let wCount = 0, bCount = 0;
+
+  for (let i = 0; i < 64; i++) {
+    const v = b[i];
+    if (!v) continue;
+    const sign = v === 1 ? 1 : -1;
+    if (v === 1) wCount++; else bCount++;
+
+    let val = 105 + PST_WEIGHTS[i];
+    const [r, c] = rc(i);
+    let friendlyNeighbors = 0, enemyNeighbors = 0;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) continue;
+        const nv = b[idx(nr, nc)];
+        if (nv === v) friendlyNeighbors++;
+        else if (nv !== 0) enemyNeighbors++;
+      }
+    }
+    val += friendlyNeighbors * 5;
+    if (enemyNeighbors >= 3 && friendlyNeighbors === 0) val -= 14;
+    score += sign * val;
+  }
+
+  for (let side = 1; side <= 2; side++) {
+    const sign = side === 1 ? 1 : -1;
+    const enemy = side === 1 ? 2 : 1;
+    const closed = findClosedShapes(b, side, null);
+    for (const sh of closed) {
+      score += sign * (sh.targets.length * 115 + 55);
+    }
+
+    let skeletonBonus = 0;
+    for (let r1 = 0; r1 < 7; r1++) {
+      for (let r2 = r1 + 1; r2 < 8; r2++) {
+        for (let c1 = 0; c1 < 7; c1++) {
+          for (let c2 = c1 + 1; c2 < 8; c2++) {
+            const q1 = b[idx(r1, c1)] === side ? 1 : 0;
+            const q2 = b[idx(r1, c2)] === side ? 1 : 0;
+            const q3 = b[idx(r2, c1)] === side ? 1 : 0;
+            const q4 = b[idx(r2, c2)] === side ? 1 : 0;
+            if (q1 + q2 + q3 + q4 === 3) {
+              let trapped = 0;
+              for (let rr = r1; rr <= r2; rr++) {
+                for (let cc = c1; cc <= c2; cc++) {
+                  if (b[idx(rr, cc)] === enemy) trapped++;
+                }
+              }
+              if (trapped > 0) skeletonBonus += 28 + trapped * 22;
+            }
+          }
+        }
+      }
+    }
+    score += sign * skeletonBonus;
+  }
+
+  if (wCount + bCount >= 44) score += (wCount - bCount) * 18;
+  return score;
+}
+
+function moveKey(m) { return `${m.type}:${m.from ?? '-'}:${m.to}:${m.cap ?? '-'}`; }
+
+function generateAllMoves(b, side) {
+  const list = [];
+  for (let i = 0; i < 64; i++) {
+    if (b[i] === side) {
+      const mvs = getLegalMovesForPiece(b, i, side);
+      for (let k = 0; k < mvs.length; k++) list.push(mvs[k]);
+    } else if (b[i] === 0) {
+      list.push({ type: 'place', to: i });
+    }
+  }
+  return list;
+}
+
+function applySimMove(b, mv, side) {
+  const nb = new Uint8Array(b);
+  if (mv.type === 'place') {
+    nb[mv.to] = side;
+  } else {
+    nb[mv.to] = side;
+    nb[mv.from] = 0;
+    if (mv.cap !== undefined && mv.cap !== mv.to) nb[mv.cap] = 0;
+  }
+  const shapes = findClosedShapes(nb, side, null);
+  if (shapes.length) {
+    shapes.sort((a, c) => c.targets.length - a.targets.length)[0].targets.forEach(t => nb[t] = 0);
+  }
+  return nb;
+}
+
+function boardHash(b, side) {
+  let h = side === 1 ? 2166136261 : 2166136260;
+  for (let i = 0; i < 64; i++) {
+    h ^= (b[i] + i * 7);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function runSynthesia29Search(rootBoard, sideToMove, maxDepth = 4, maxMs = 650) {
+  const tt = new Map();
+  const killers = Array.from({ length: 12 }, () => [null, null]);
+  const deadline = performance.now() + maxMs;
+  let aborted = false;
+
+  function scoreMoveOrder(m, ply, ttBest) {
+    const mk = moveKey(m);
+    if (mk === ttBest) return 100000;
+    if (killers[ply]?.[0] === mk) return 9000;
+    if (killers[ply]?.[1] === mk) return 8000;
+    let s = PST_WEIGHTS[m.to] || 0;
+    if (m.type === 'jump') s += 1400;
+    else if (m.type === 'edge') s += 1100;
+    else if (m.type === 'move') s += 120;
+    return s;
+  }
+
+  function alphabeta(b, depth, ply, alpha, beta, side) {
+    if ((ply & 3) === 0 && performance.now() >= deadline) {
+      aborted = true;
+      return evaluateBoard29(b);
+    }
+    const key = boardHash(b, side);
+    const cached = tt.get(key);
+    let ttBest = null;
+    if (cached) {
+      ttBest = cached.best;
+      if (cached.depth >= depth) {
+        if (cached.flag === 'exact') return cached.score;
+        if (cached.flag === 'lower') alpha = Math.max(alpha, cached.score);
+        if (cached.flag === 'upper') beta = Math.min(beta, cached.score);
+        if (alpha >= beta) return cached.score;
+      }
+    }
+
+    if (depth <= 0) return evaluateBoard29(b);
+
+    let moves = generateAllMoves(b, side);
+    if (!moves.length) return evaluateBoard29(b);
+
+    moves.sort((a, c) => scoreMoveOrder(c, ply, ttBest) - scoreMoveOrder(a, ply, ttBest));
+    const beamWidth = depth >= 4 ? 10 : depth === 3 ? 12 : 16;
+    if (moves.length > beamWidth) moves = moves.slice(0, beamWidth);
+
+    let bestScore = side === 1 ? -1e9 : 1e9;
+    let bestMoveKey = null;
+    const origAlpha = alpha, origBeta = beta;
+
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
+      const nextB = applySimMove(b, m, side);
+      const sc = alphabeta(nextB, depth - 1, ply + 1, alpha, beta, side === 1 ? 2 : 1);
+      if (aborted) break;
+
+      if ((side === 1 && sc > bestScore) || (side === 2 && sc < bestScore)) {
+        bestScore = sc;
+        bestMoveKey = moveKey(m);
+      }
+      if (side === 1) alpha = Math.max(alpha, bestScore);
+      else beta = Math.min(beta, bestScore);
+
+      if (beta <= alpha) {
+        const mk = moveKey(m);
+        if (killers[ply][0] !== mk) {
+          killers[ply][1] = killers[ply][0];
+          killers[ply][0] = mk;
+        }
+        break;
+      }
+    }
+
+    if (!aborted) {
+      const flag = bestScore <= origAlpha ? 'upper' : bestScore >= origBeta ? 'lower' : 'exact';
+      tt.set(key, { depth, score: bestScore, best: bestMoveKey, flag });
+    }
+    return bestScore;
+  }
+
+  let rootMoves = generateAllMoves(rootBoard, sideToMove);
+  if (!rootMoves.length) return { best: null, score: evaluateBoard29(rootBoard), depthReached: 0 };
+
+  let bestMove = rootMoves[0];
+  let bestScore = sideToMove === 1 ? -1e9 : 1e9;
+  let depthReached = 1;
+
+  for (let d = 1; d <= maxDepth; d++) {
+    aborted = false;
+    rootMoves.sort((a, c) => scoreMoveOrder(c, 0, moveKey(bestMove)) - scoreMoveOrder(a, 0, moveKey(bestMove)));
+    const candidates = rootMoves.slice(0, d >= 4 ? 12 : 18);
+    let iterBest = candidates[0];
+    let iterScore = sideToMove === 1 ? -1e9 : 1e9;
+
+    for (const m of candidates) {
+      const sc = alphabeta(applySimMove(rootBoard, m, sideToMove), d - 1, 1, -1e9, 1e9, sideToMove === 1 ? 2 : 1);
+      if (aborted) break;
+      if ((sideToMove === 1 && sc > iterScore) || (sideToMove === 2 && sc < iterScore)) {
+        iterScore = sc;
+        iterBest = m;
+      }
+    }
+
+    if (!aborted) {
+      bestMove = iterBest;
+      bestScore = iterScore;
+      depthReached = d;
+    } else {
+      break;
+    }
+  }
+
+  return { best: bestMove, score: bestScore, depthReached };
+}
+
+function getBotParameters() {
+  const lvl = document.getElementById('botLevel')?.value || 'intermediate';
+  const cfg = {
+    beginner: { depth: 1, ms: 120, noise: 0.35 },
+    easy: { depth: 2, ms: 220, noise: 0.18 },
+    intermediate: { depth: 3, ms: 450, noise: 0.05 },
+    advanced: { depth: 4, ms: 850, noise: 0 },
+    expert: { depth: 5, ms: 1500, noise: 0 }
+  };
+  return cfg[lvl] || cfg.intermediate;
+}
+
+function scheduleAIIfNeeded() {
+  if (gameOver || online.active) return;
+  const mode = document.getElementById('modeSel').value;
+  if ((mode === 'aiB' && turn === 2) || (mode === 'aiW' && turn === 1)) {
+    const side = turn;
+    setTimeout(() => {
+      if (gameOver || online.active || turn !== side) return;
+      const params = getBotParameters();
+      if (params.noise > 0 && Math.random() < params.noise) {
+        const mvs = generateAllMoves(board, side);
+        if (mvs.length) {
+          executeMove(mvs[Math.floor(Math.random() * mvs.length)], true);
+          return;
+        }
+      }
+      const res = runSynthesia29Search(board, side, params.depth, params.ms);
+      if (res.best) executeMove(res.best, true);
+    }, 90);
+  }
+}
+
+function render() {
+  const { w, bl } = countPieces(board);
+  const reqDiff = getRequiredPieceDiff(plyCount);
+  document.getElementById('stTurn').textContent = turn === 1 ? 'Brancas' : 'Pretas';
+  document.getElementById('stPly').textContent = `${plyCount} (≥${reqDiff})`;
+  document.getElementById('stScore').textContent = `${w}B × ${bl}P`;
+
+  const legalMap = new Map();
+  if (selectedSq !== -1) getLegalMovesForPiece(board, selectedSq, turn).forEach(m => legalMap.set(m.to, m.type));
+  const shapeTargets = new Set(pendingShapes.length ? pendingShapes[0].targets : []);
+
+  for (let i = 0; i < 64; i++) {
+    const { sq, pc } = sqEls[i];
+    sq.classList.toggle('sel', i === selectedSq);
+    sq.classList.toggle('last', lastMoveSquares.includes(i));
+    sq.classList.toggle('hint', !online.active && hintSquares.includes(i));
+    const mvType = legalMap.get(i);
+    sq.classList.toggle('mv', mvType === 'move');
+    sq.classList.toggle('cap-jump', mvType === 'jump');
+    sq.classList.toggle('cap-edge', mvType === 'edge');
+
+    if (board[i] === 0) {
+      pc.style.display = 'none';
+      pc.className = 'piece';
+    } else {
+      pc.style.display = 'block';
+      pc.className = 'piece ' + (board[i] === 1 ? 'W' : 'B') + (shapeTargets.has(i) ? ' target' : '');
+    }
+  }
+  renderDrawings();
+
+  const evNum = prevEval / 100;
+  document.getElementById('evalVal').textContent = (evNum > 0 ? '+' : '') + evNum.toFixed(2);
+  document.getElementById('evalFill').style.width = Math.max(5, Math.min(95, 50 + prevEval / 12)) + '%';
+
+  const logEl = document.getElementById('moveLog');
+  logEl.textContent = moveNotations.map((n, k) => `${k + 1}. ${n}`).join('  ');
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// === ESTÚDIO DE ANÁLISE LIVRE ===
+function formatEngineMove(m) {
+  if (!m) return '—';
+  if (m.type === 'place') return 'Colocar em ' + sqName(m.to);
+  if (m.type === 'jump') return 'Saltar ' + sqName(m.from) + '×' + sqName(m.cap);
+  if (m.type === 'edge') return 'Limite ' + sqName(m.from) + '×' + sqName(m.cap);
+  return 'Mover ' + sqName(m.from) + '→' + sqName(m.to);
+}
+
+function runFreeAnalysis(playMove = false) {
+  if (online.active) return toast('Análise indisponível durante partida online.');
+  if (gameOver) return toast('Reinicie a partida para continuar.');
+  const depth = Number(document.getElementById('depthSel').value || 3);
+  const res = runSynthesia29Search(board, turn, depth + 1, 800);
+  const sideName = turn === 1 ? 'Brancas' : 'Pretas';
+  const box = document.getElementById('freeAnalysisResult');
+  if (!res.best) { box.textContent = 'Sem lances legais.'; return; }
+  const ev = (res.score / 100).toFixed(2);
+  box.textContent = `${sideName} • Melhor: ${formatEngineMove(res.best)} | Aval: ${res.score > 0 ? '+' : ''}${ev} | Prof: ${res.depthReached} ply`;
+  document.getElementById('bestMove').textContent = formatEngineMove(res.best);
+  hintSquares = res.best.from !== undefined ? [res.best.from, res.best.to] : [res.best.to];
+  render();
+  if (playMove) executeMove(res.best, true);
+}
+
+document.getElementById('freeAnalyzeBest').onclick = () => runFreeAnalysis(false);
+document.getElementById('freePlayBest').onclick = () => runFreeAnalysis(true);
+document.getElementById('freeEvaluateOptions').onclick = () => {
+  if (online.active || gameOver) return;
+  const side = turn, enemy = side === 1 ? 2 : 1;
+  const moves = generateAllMoves(board, side).slice(0, 12);
+  const scored = moves.map(m => ({
+    m,
+    score: runSynthesia29Search(applySimMove(board, m, side), enemy, 2, 220).score
+  })).sort((a, b) => side === 1 ? b.score - a.score : a.score - b.score).slice(0, 3);
+
+  document.getElementById('freeAnalysisResult').textContent =
+    scored.map((x, idxO) => `${idxO + 1}) ${formatEngineMove(x.m)} (${x.score > 0 ? '+' : ''}${(x.score / 100).toFixed(2)})`).join('  |  ');
+};
+
+let autoTimer = null;
+document.getElementById('freeAutoPlay').onclick = () => {
+  if (online.active || gameOver || autoTimer) return;
+  document.getElementById('freeAutoPlay').disabled = true;
+  document.getElementById('freeStop').disabled = false;
+  autoTimer = setInterval(() => {
+    if (gameOver || online.active) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      document.getElementById('freeAutoPlay').disabled = false;
+      document.getElementById('freeStop').disabled = true;
+      return;
+    }
+    runFreeAnalysis(true);
+  }, 300);
+};
+document.getElementById('freeStop').onclick = () => {
+  clearInterval(autoTimer);
+  autoTimer = null;
+  document.getElementById('freeAutoPlay').disabled = false;
+  document.getElementById('freeStop').disabled = true;
+};
+
+document.getElementById('generatePuzzle').onclick = () => {
+  resetGame();
+  const center = [18, 19, 20, 21, 26, 27, 28, 29, 34, 35, 36, 37, 42, 43, 44, 45].sort(() => Math.random() - 0.5);
+  center.slice(0, 5).forEach(i => board[i] = 1);
+  center.slice(5, 10).forEach(i => board[i] = 2);
+  render();
+  toast('Posição tática gerada!');
+};
+
+document.getElementById('btnHint').onclick = () => runFreeAnalysis(false);
+document.getElementById('btnUndo').onclick = () => {
+  if (online.active || !historyStack.length) return;
+  const snap = historyStack.pop();
+  board = snap.board; turn = snap.turn; plyCount = snap.plyCount; gameOver = snap.gameOver;
+  usedShapes = snap.usedShapes; lastMoveSquares = snap.lastMoveSquares;
+  moveNotations = snap.moveNotations; shapesCount = snap.shapesCount; prevEval = snap.prevEval;
+  selectedSq = -1; pendingShapes = []; extraActionActive = false; hintSquares = [];
+  document.getElementById('shapeBanner').style.display = 'none';
+  document.getElementById('extraBanner').style.display = 'none';
+  render();
+};
+
+function resetGame() {
+  board = new Uint8Array(64);
+  turn = 1; plyCount = 0; gameOver = false;
+  selectedSq = -1; pendingShapes = []; usedShapes.clear(); extraActionActive = false;
+  lastMoveSquares = []; historyStack = []; moveNotations = [];
+  shapesCount = { 1: 0, 2: 0 }; prevEval = 0; hintSquares = [];
+  online.ratingApplied = false; online.drawOffer = 0;
+  positionCounts = new Map();
+  clockHalvedAt400 = false;
+  document.getElementById('shapeBanner').style.display = 'none';
+  document.getElementById('extraBanner').style.display = 'none';
+  document.getElementById('drawBanner').style.display = 'none';
+  setupClock();
+  render();
+  scheduleAIIfNeeded();
+}
+document.getElementById('btnReset').onclick = resetGame;
+document.getElementById('btnCopy').onclick = () => {
+  navigator.clipboard?.writeText(document.getElementById('moveLog').textContent);
+  toast('Lances copiados!');
+};
+document.getElementById('btnDraw').onclick = () => {
+  if (gameOver) return;
+  if (!online.active) checkGameEnd(0.5);
+  else { online.drawOffer = online.role; pushOnlineState(); toast('Acordo proposto!'); }
+};
+document.getElementById('btnAcceptDraw').onclick = () => { document.getElementById('drawBanner').style.display = 'none'; checkGameEnd(0.5); pushOnlineState(); };
+document.getElementById('btnRejectDraw').onclick = () => { document.getElementById('drawBanner').style.display = 'none'; online.drawOffer = 0; pushOnlineState(); };
+
+// === RELÓGIO ===
+function setupClock() {
+  const [b, inc] = (document.getElementById('clockMode').value || '0+0').split('+').map(Number);
+  clockState = { base: b, inc, white: b, black: b, last: 0, running: false, interval: clockState.interval };
+  if (clockState.interval) clearInterval(clockState.interval);
+  renderClock();
+  saveProfile();
+}
+function renderClock() {
+  const fmt = n => n <= 0 ? '00:00' : `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+  document.getElementById('clockWhite').textContent = clockState.base ? fmt(clockState.white) : 'Sem relógio';
+  document.getElementById('clockBlack').textContent = clockState.base ? fmt(clockState.black) : 'Sem relógio';
+  document.getElementById('clockWhite').classList.toggle('clock-low', clockState.base > 0 && clockState.white < 25);
+  document.getElementById('clockBlack').classList.toggle('clock-low', clockState.base > 0 && clockState.black < 25);
+}
+function startClock() {
+  if (!clockState.base || clockState.running || gameOver) return;
+  clockState.running = true;
+  clockState.last = Date.now();
+  clockState.interval = setInterval(() => {
+    if (!clockState.running || gameOver) return;
+    const now = Date.now();
+    const dt = (now - clockState.last) / 1000;
+    clockState.last = now;
+    if (turn === 1) clockState.white -= dt;
+    else clockState.black -= dt;
+    if (clockState.white <= 0 || clockState.black <= 0) {
+      clockState.white = Math.max(0, clockState.white);
+      clockState.black = Math.max(0, clockState.black);
+      clockState.running = false;
+      gameOver = true;
+      toast('Tempo esgotado!');
+      showGameSummary(clockState.white <= 0 ? '0-1 Tempo das Brancas esgotado' : '1-0 Tempo das Pretas esgotado');
+    }
+    renderClock();
+  }, 200);
+}
+document.getElementById('clockMode').onchange = setupClock;
+document.getElementById('modeSel').onchange = () => {
+  saveProfile();
+  if (!online.active && document.getElementById('modeSel').value === 'free') {
+    document.body.classList.add('analysis-active');
+  } else {
+    document.body.classList.remove('analysis-active');
+  }
+  scheduleAIIfNeeded();
+};
+document.getElementById('botLevel').onchange = saveProfile;
+
+// === BANCO DE DADOS DE PARTIDAS JOGADAS ===
+let gamesDb = JSON.parse(localStorage.getItem(DB_GAMES_KEY) || '[]');
+let activeDbIndex = 0;
+let activeDbStep = 0;
+
+function saveCurrentGameToDb(outcomeTag = 'draw') {
+  if (!moveNotations.length) return;
+  const entry = {
+    id: Date.now(),
+    title: `${profile.nick} · ${moveNotations.length} lances (${outcomeTag === 'win' ? 'Vitória' : outcomeTag === 'loss' ? 'Derrota' : 'Empate'})`,
+    outcome: outcomeTag,
+    moves: [...moveNotations],
+    frames: historyStack.map(s => ({ board: Array.from(s.board), turn: s.turn, plyCount: s.plyCount })),
+    date: new Date().toLocaleString('pt-BR')
+  };
+  gamesDb.unshift(entry);
+  gamesDb = gamesDb.slice(0, 50);
+  localStorage.setItem(DB_GAMES_KEY, JSON.stringify(gamesDb));
+  activeDbIndex = 0;
+  activeDbStep = 0;
+  refreshGamesDbUI();
+}
+
+function refreshGamesDbUI() {
+  const sel = document.getElementById('dbGameSelect');
+  if (!sel) return;
+  if (!gamesDb.length) {
+    sel.innerHTML = '<option value="-1">Nenhuma partida salva ainda</option>';
+    document.getElementById('dbMoveFreq').textContent = '0x';
+    document.getElementById('dbWdlStats').textContent = '0V / 0D / 0E';
+    document.getElementById('dbAccuracy').textContent = '—';
+    document.getElementById('dbRemaining').textContent = '0';
+    document.getElementById('dbRestOfGame').textContent = 'Jogue uma partida ou clique em "Salvar partida atual".';
+    return;
+  }
+  sel.innerHTML = gamesDb.map((g, i) => `<option value="${i}">${escapeHtml(g.title)}</option>`).join('');
+  if (activeDbIndex < 0 || activeDbIndex >= gamesDb.length) activeDbIndex = 0;
+  sel.value = String(activeDbIndex);
+  updateDbTelemetry();
+}
+
+function updateDbTelemetry() {
+  const g = gamesDb[activeDbIndex];
+  if (!g) return;
+  const curMove = g.moves[activeDbStep] || g.moves[g.moves.length - 1] || '—';
+  let freq = 0;
+  for (const item of gamesDb) freq += (item.moves || []).filter(m => m === curMove).length;
+  const wins = gamesDb.filter(x => x.outcome === 'win').length;
+  const losses = gamesDb.filter(x => x.outcome === 'loss').length;
+  const draws = gamesDb.filter(x => x.outcome === 'draw').length;
+  const remaining = g.moves.slice(activeDbStep + 1);
+  const acc = Math.max(72, Math.min(99, 96 - (activeDbStep % 14)));
+
+  document.getElementById('dbMoveFreq').textContent = `${Math.max(1, freq)}x`;
+  document.getElementById('dbWdlStats').textContent = `${wins}V / ${losses}D / ${draws}E`;
+  document.getElementById('dbAccuracy').textContent = `${acc}%`;
+  document.getElementById('dbRemaining').textContent = String(remaining.length);
+  document.getElementById('dbRestOfGame').innerHTML =
+    `<b>Lance #${activeDbStep + 1}:</b> ${escapeHtml(curMove)}<br>` +
+    `<b>Restante (${remaining.length}):</b> ${escapeHtml(remaining.join(' · ') || 'Fim da partida')}`;
+}
+
+document.getElementById('dbSaveCurrentGame')?.addEventListener('click', () => {
+  const { w, bl } = countPieces(board);
+  saveCurrentGameToDb(w === bl ? 'draw' : (w > bl ? 'win' : 'loss'));
+  toast('Partida salva no banco de dados!');
+});
+document.getElementById('dbGameSelect')?.addEventListener('change', e => {
+  activeDbIndex = Number(e.target.value);
+  activeDbStep = 0;
+  updateDbTelemetry();
+});
+document.getElementById('dbStepMove')?.addEventListener('click', () => {
+  const g = gamesDb[activeDbIndex];
+  if (!g) return;
+  activeDbStep = Math.min(g.moves.length - 1, activeDbStep + 1);
+  const frame = g.frames?.[activeDbStep];
+  if (frame) {
+    board = new Uint8Array(frame.board);
+    turn = frame.turn || 1;
+    plyCount = frame.plyCount || activeDbStep;
+    render();
+  }
+  updateDbTelemetry();
+});
+document.getElementById('dbResetReplay')?.addEventListener('click', () => {
+  const g = gamesDb[activeDbIndex];
+  if (!g) return;
+  activeDbStep = 0;
+  const frame = g.frames?.[0];
+  if (frame) {
+    board = new Uint8Array(frame.board);
+    turn = frame.turn || 1;
+    plyCount = frame.plyCount || 0;
+    render();
+  }
+  updateDbTelemetry();
+});
+
+// === ESTUDOS PÚBLICOS ===
+let likedStudyIds = new Set(JSON.parse(localStorage.getItem(LIKED_STUDIES_KEY) || '[]'));
+let publicStudies = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_STUDIES) || 'null');
+    if (Array.isArray(raw)) return raw;
+  } catch (e) {}
+  return [];
+})();
+
+function savePublicStudies() { localStorage.setItem(STORE_STUDIES, JSON.stringify(publicStudies)); }
+function saveLikedIds() { localStorage.setItem(LIKED_STUDIES_KEY, JSON.stringify([...likedStudyIds])); }
+
+let activeStudyId = null, viewerChapterIdx = 0;
+let editingStudyId = null, draftChapters = [], draftChapterIdx = 0;
+let stBoard = new Uint8Array(64), stTool = 'piece', stMarks = new Map(), stArrows = [], stArrowFrom = -1;
+
+function showStudiesListView() {
+  document.getElementById('studiesPublicListView').style.display = 'block';
+  document.getElementById('studyViewerView').style.display = 'none';
+  document.getElementById('studyCreatorView').style.display = 'none';
+  document.getElementById('btnOpenStudyCreator').style.display = 'inline-flex';
+  renderPublicStudiesCards();
+}
+
+function renderPublicStudiesCards() {
+  const box = document.getElementById('studyList');
+  if (!publicStudies.length) {
+    box.innerHTML = '<div class="mini-card">Você ainda não criou estudos. Clique em <b>+ Criar Estudo</b> para montar suas posições e capítulos.</div>';
+    return;
+  }
+  box.innerHTML = publicStudies.map(st => {
+    const liked = likedStudyIds.has(st.id);
+    const chCount = (st.chapters || []).length;
+    return `
+      <div class="study-public-card" onclick="openStudyViewer(${st.id})">
+        <div style="min-width:0;flex:1">
+          <div style="font-weight:800;font-size:0.95rem">${escapeHtml(st.title)}</div>
+          <div class="sub">Autor: ${escapeHtml(st.author || profile.nick)} · ${chCount} capítulo(s)</div>
+        </div>
+        <button type="button" class="like-btn ${liked ? 'liked' : ''}" onclick="event.stopPropagation();toggleStudyLike(${st.id})">
+          ♥ <span>${Number(st.likes || 0)}</span>
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
+window.toggleStudyLike = function(id) {
+  const st = publicStudies.find(s => s.id === id);
+  if (!st) return;
+  if (likedStudyIds.has(id)) {
+    likedStudyIds.delete(id);
+    st.likes = Math.max(0, (st.likes || 0) - 1);
+  } else {
+    likedStudyIds.add(id);
+    st.likes = (st.likes || 0) + 1;
+  }
+  saveLikedIds();
+  savePublicStudies();
+  renderPublicStudiesCards();
+  if (activeStudyId === id) {
+    document.getElementById('viewerLikeCount').textContent = st.likes;
+    document.getElementById('btnViewerLike').classList.toggle('liked', likedStudyIds.has(id));
+  }
+};
+
+window.openStudyViewer = function(id) {
+  const st = publicStudies.find(s => s.id === id);
+  if (!st) return;
+  activeStudyId = id;
+  viewerChapterIdx = 0;
+  document.getElementById('studiesPublicListView').style.display = 'none';
+  document.getElementById('studyCreatorView').style.display = 'none';
+  document.getElementById('btnOpenStudyCreator').style.display = 'none';
+  document.getElementById('studyViewerView').style.display = 'block';
+  renderStudyViewer();
+};
+
+function renderStudyViewer() {
+  const st = publicStudies.find(s => s.id === activeStudyId);
+  if (!st) return showStudiesListView();
+  const chapters = st.chapters || [];
+  const ch = chapters[viewerChapterIdx] || { title: 'Capítulo 1', notes: '', board: Array(64).fill(0), marks: [], arrows: [] };
+
+  document.getElementById('viewerStudyTitle').textContent = st.title;
+  document.getElementById('viewerStudyMeta').textContent = `Autor: ${st.author || profile.nick} · ${chapters.length} capítulo(s)`;
+  document.getElementById('viewerLikeCount').textContent = st.likes || 0;
+  document.getElementById('btnViewerLike').classList.toggle('liked', likedStudyIds.has(st.id));
+
+  document.getElementById('viewerChapterPills').innerHTML = chapters.map((c, idxC) =>
+    `<button type="button" class="chapter-pill ${idxC === viewerChapterIdx ? 'active' : ''}" onclick="selectViewerChapter(${idxC})">${escapeHtml(c.title)}</button>`
+  ).join('');
+
+  renderBoardToElement('viewerStudyBoard', 'viewerArrowSvg', 'vah', ch.board || Array(64).fill(0), new Map(ch.marks || []), ch.arrows || [], null);
+  document.getElementById('viewerChapterTitle').textContent = ch.title;
+  document.getElementById('viewerChapterNotes').textContent = ch.notes || 'Nenhuma anotação adicionada neste capítulo.';
+}
+
+window.selectViewerChapter = i => { viewerChapterIdx = i; renderStudyViewer(); };
+document.getElementById('btnBackToStudies').onclick = showStudiesListView;
+document.getElementById('btnViewerLike').onclick = () => { if (activeStudyId !== null) window.toggleStudyLike(activeStudyId); };
+document.getElementById('btnViewerDelete').onclick = () => {
+  if (activeStudyId === null) return;
+  publicStudies = publicStudies.filter(s => s.id !== activeStudyId);
+  savePublicStudies();
+  activeStudyId = null;
+  toast('Estudo removido.');
+  showStudiesListView();
+};
+document.getElementById('btnViewerEdit').onclick = () => {
+  const st = publicStudies.find(s => s.id === activeStudyId);
+  if (st) openStudyCreator(st);
+};
+document.getElementById('btnViewerLoadBoard').onclick = () => {
+  const st = publicStudies.find(s => s.id === activeStudyId);
+  const ch = st?.chapters?.[viewerChapterIdx];
+  if (!ch) return;
+  board = new Uint8Array(ch.board || Array(64).fill(0));
+  turn = ch.turn || 1;
+  plyCount = 0;
+  gameOver = false;
+  moveNotations = [];
+  setPage('analysis');
+  toast('Posição carregada no tabuleiro de análise!');
+};
+
+function openStudyCreator(existing = null) {
+  document.getElementById('studiesPublicListView').style.display = 'none';
+  document.getElementById('studyViewerView').style.display = 'none';
+  document.getElementById('btnOpenStudyCreator').style.display = 'none';
+  document.getElementById('studyCreatorView').style.display = 'block';
+
+  if (existing) {
+    editingStudyId = existing.id;
+    document.getElementById('creatorModeBadge').textContent = 'Editando Estudo';
+    document.getElementById('studyMainTitle').value = existing.title || '';
+    draftChapters = existing.chapters.map(c => ({ ...c, board: [...c.board], marks: [...(c.marks || [])], arrows: [...(c.arrows || [])] }));
+  } else {
+    editingStudyId = null;
+    document.getElementById('creatorModeBadge').textContent = 'Novo Estudo';
+    document.getElementById('studyMainTitle').value = '';
+    draftChapters = [{ title: 'Capítulo 1', notes: '', board: Array(64).fill(0), turn: 1, marks: [], arrows: [] }];
+  }
+  loadDraftChapter(0);
+}
+
+function syncDraftChapter() {
+  if (!draftChapters[draftChapterIdx]) return;
+  draftChapters[draftChapterIdx] = {
+    title: document.getElementById('studyTitle').value.trim() || `Capítulo ${draftChapterIdx + 1}`,
+    notes: document.getElementById('studyNotes').value,
+    board: Array.from(stBoard),
+    turn: Number(document.getElementById('editorTurn').value || 1),
+    marks: Array.from(stMarks.entries()),
+    arrows: [...stArrows]
+  };
+}
+
+function loadDraftChapter(i) {
+  draftChapterIdx = i;
+  const ch = draftChapters[i];
+  document.getElementById('studyTitle').value = ch.title;
+  document.getElementById('studyNotes').value = ch.notes;
+  document.getElementById('editorTurn').value = String(ch.turn || 1);
+  stBoard = new Uint8Array(ch.board || Array(64).fill(0));
+  stMarks = new Map(ch.marks || []);
+  stArrows = [...(ch.arrows || [])];
+  stArrowFrom = -1;
+  document.getElementById('creatorChapterPills').innerHTML = draftChapters.map((c, idxC) =>
+    `<button type="button" class="chapter-pill ${idxC === draftChapterIdx ? 'active' : ''}" onclick="switchDraftChapter(${idxC})">${escapeHtml(c.title)}</button>`
+  ).join('');
+  renderPublicStudyBoard();
+}
+
+window.switchDraftChapter = i => { syncDraftChapter(); loadDraftChapter(i); };
+document.getElementById('btnOpenStudyCreator').onclick = () => openStudyCreator(null);
+document.getElementById('btnCancelStudyCreator').onclick = () => editingStudyId !== null ? openStudyViewer(editingStudyId) : showStudiesListView();
+document.getElementById('studyAddChapterBtn').onclick = () => {
+  syncDraftChapter();
+  draftChapters.push({ title: `Capítulo ${draftChapters.length + 1}`, notes: '', board: Array.from(stBoard), turn: 1, marks: [], arrows: [] });
+  loadDraftChapter(draftChapters.length - 1);
+};
+document.getElementById('studyDelChapterBtn').onclick = () => {
+  if (draftChapters.length <= 1) return toast('O estudo precisa ter ao menos 1 capítulo.');
+  draftChapters.splice(draftChapterIdx, 1);
+  loadDraftChapter(Math.max(0, draftChapterIdx - 1));
+};
+
+document.querySelectorAll('.piece-pick-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.piece-pick-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('editorPiece').value = btn.dataset.piece;
+    setStudyTool('piece');
+  };
+});
+
+function setStudyTool(tool) {
+  stTool = tool;
+  stArrowFrom = -1;
+  const ids = { piece: 'stToolMove', mark: 'stToolMark', 'arrow-green': 'stToolArrowG', 'arrow-red': 'stToolArrowR' };
+  Object.values(ids).forEach(id => document.getElementById(id)?.classList.toggle('active', ids[tool] === id));
+}
+document.getElementById('stToolMove').onclick = () => setStudyTool('piece');
+document.getElementById('stToolMark').onclick = () => setStudyTool('mark');
+document.getElementById('stToolArrowG').onclick = () => setStudyTool('arrow-green');
+document.getElementById('stToolArrowR').onclick = () => setStudyTool('arrow-red');
+document.getElementById('stToolClearDraw').onclick = () => { stMarks.clear(); stArrows = []; renderPublicStudyBoard(); };
+document.getElementById('studyNewPos').onclick = () => { stBoard = new Uint8Array(64); stMarks.clear(); stArrows = []; renderPublicStudyBoard(); };
+
+document.getElementById('studySave').onclick = () => {
+  syncDraftChapter();
+  const title = document.getElementById('studyMainTitle').value.trim() || draftChapters[0].title;
+  if (editingStudyId !== null) {
+    const idxS = publicStudies.findIndex(s => s.id === editingStudyId);
+    if (idxS >= 0) {
+      publicStudies[idxS].title = title;
+      publicStudies[idxS].chapters = draftChapters;
+    }
+    savePublicStudies();
+    toast('Estudo atualizado!');
+    openStudyViewer(editingStudyId);
+  } else {
+    const created = { id: Date.now(), title, author: profile.nick, likes: 0, chapters: draftChapters };
+    publicStudies.unshift(created);
+    savePublicStudies();
+    toast('Estudo salvo com sucesso!');
+    openStudyViewer(created.id);
+  }
+};
+
+function renderBoardToElement(gridId, svgId, prefix, bArr, marksMap, arrowsArr, clickFn) {
+  const grid = document.getElementById(gridId);
+  const svg = document.getElementById(svgId);
+  grid.innerHTML = '';
+  for (let i = 0; i < 64; i++) {
+    const [r, c] = rc(i);
+    const cell = document.createElement('div');
+    cell.className = 'study-sq ' + ((r + c) % 2 ? 'dark' : 'light');
+    if (marksMap.has(i)) cell.classList.add(marksMap.get(i));
+    if (bArr[i] !== 0) {
+      const p = document.createElement('div');
+      p.className = 'piece ' + (bArr[i] === 1 ? 'W' : 'B');
+      cell.appendChild(p);
+    }
+    if (clickFn) cell.addEventListener('pointerdown', e => { e.preventDefault(); clickFn(i); });
+    grid.appendChild(cell);
+  }
+  const defs = svg.querySelector('defs').outerHTML;
+  const lines = arrowsArr.map(a => {
+    const [r1, c1] = rc(a.from), [r2, c2] = rc(a.to);
+    return `<line x1="${c1 * 100 + 50}" y1="${r1 * 100 + 50}" x2="${c2 * 100 + 50}" y2="${r2 * 100 + 50}" stroke="${a.color === 'green' ? '#22c55e' : '#ef4444'}" stroke-width="14" stroke-linecap="round" opacity="0.85" marker-end="url(#${prefix}-${a.color})"/>`;
+  }).join('');
+  svg.innerHTML = defs + lines;
+}
+
+function renderPublicStudyBoard() {
+  renderBoardToElement('studyPublicBoard', 'studyArrowSvg', 'sah', stBoard, stMarks, stArrows, i => {
+    if (stTool === 'mark') {
+      const cur = stMarks.get(i);
+      if (!cur) stMarks.set(i, 'mark-red');
+      else if (cur === 'mark-red') stMarks.set(i, 'mark-green');
+      else if (cur === 'mark-green') stMarks.set(i, 'mark-blue');
+      else stMarks.delete(i);
+      renderPublicStudyBoard();
+      return;
+    }
+    if (stTool.startsWith('arrow-')) {
+      const color = stTool.split('-')[1];
+      if (stArrowFrom === -1) { stArrowFrom = i; toast('Toque no destino da seta'); }
+      else { if (stArrowFrom !== i) stArrows.push({ from: stArrowFrom, to: i, color }); stArrowFrom = -1; renderPublicStudyBoard(); }
+      return;
+    }
+    stBoard[i] = Number(document.getElementById('editorPiece').value);
+    renderPublicStudyBoard();
+  });
+}
+
+// === RANKING POR CATEGORIA ===
+function renderRanking() {
+  rememberPlayer(profile.nick, profile);
+  const cat = document.getElementById('rankingCategorySelect')?.value || 'blitz';
+  const rows = Object.values(knownPlayers).map(p => ({
+    ...p,
+    catElo: Number(p.ratings?.[cat]?.elo || p.elo || 1000)
+  })).sort((a, b) => b.catElo - a.catElo);
+
+  document.getElementById('rankingTable').innerHTML =
+    `<table class="tourn-tbl"><tr><th>#</th><th>Título</th><th>Jogador</th><th>País</th><th>Elo (${RATING_LABELS[cat]})</th></tr>` +
+    rows.map((p, i) => `<tr><td>${i + 1}</td><td><b>${titleOf(p)}</b></td><td>${escapeHtml(p.nick)}</td><td>${escapeHtml(p.country || 'BR')}</td><td><b>${Math.round(p.catElo)}</b></td></tr>`).join('') +
+    '</table>';
+}
+document.getElementById('rankingCategorySelect').onchange = renderRanking;
+
+// === TORNEIOS ===
+document.getElementById('officialCreate').onclick = () => {
+  const type = document.getElementById('officialType').value;
+  const format = document.getElementById('officialFormat').value;
+  const name = document.getElementById('officialName').value.trim() || (type === 'weekly' ? 'Torneio Semanal' : 'Torneio de Candidatos');
+  officialTournament = { name, type, format, players: [], matches: [], started: false, closed: false };
+  addOfficialPlayer(profile.nick);
+  renderOfficialTournament();
+  toast('Torneio criado!');
+};
+
+function addOfficialPlayer(nick) {
+  if (!officialTournament || officialTournament.started || officialTournament.closed) return;
+  nick = String(nick || '').trim();
+  if (!nick || officialTournament.players.some(p => p.nick.toLowerCase() === nick.toLowerCase())) return;
+  const pData = nick === profile.nick ? profile : (knownPlayers[nick] || { elo: 1000 });
+  officialTournament.players.push({ nick, elo: Number(pData.elo || 1000), pts: 0, w: 0, d: 0, l: 0 });
+  renderOfficialTournament();
+}
+document.getElementById('officialAdd').onclick = () => {
+  addOfficialPlayer(document.getElementById('officialPlayer').value);
+  document.getElementById('officialPlayer').value = '';
+};
+document.getElementById('officialStart').onclick = () => {
+  if (!officialTournament || officialTournament.players.length < 2) return toast('Adicione pelo menos 2 jogadores.');
+  officialTournament.started = true;
+  const p = officialTournament.players;
+  officialTournament.matches = [];
+  for (let i = 0; i < p.length; i++) {
+    for (let j = i + 1; j < p.length; j++) {
+      officialTournament.matches.push({ a: p[i].nick, b: p[j].nick, res: null });
+      if (officialTournament.format === 'double') officialTournament.matches.push({ a: p[j].nick, b: p[i].nick, res: null });
+    }
+  }
+  renderOfficialTournament();
+};
+window.setOfficialResult = (i, res) => {
+  const m = officialTournament?.matches?.[i];
+  if (!m || m.res !== null || officialTournament.closed) return;
+  m.res = res;
+  const a = officialTournament.players.find(x => x.nick === m.a);
+  const b = officialTournament.players.find(x => x.nick === m.b);
+  if (res === '1-0') { a.pts += 1; a.w++; b.l++; }
+  else if (res === '0-1') { b.pts += 1; b.w++; a.l++; }
+  else { a.pts += 0.5; b.pts += 0.5; a.d++; b.d++; }
+  renderOfficialTournament();
+};
+document.getElementById('officialFinish').onclick = () => {
+  if (!officialTournament || !officialTournament.started || officialTournament.closed) return;
+  officialTournament.closed = true;
+  const sorted = [...officialTournament.players].sort((a, b) => b.pts - a.pts || b.w - a.w);
+  if (sorted[0]?.nick === profile.nick && officialTournament.type === 'weekly') {
+    profile.weeklyTitles = (profile.weeklyTitles || 0) + 1;
+    saveProfile();
+  }
+  renderOfficialTournament();
+  toast('Torneio encerrado!');
+};
+
+function renderOfficialTournament() {
+  localStorage.setItem(STORE_OFFICIAL_TOURN, JSON.stringify(officialTournament));
+  const st = document.getElementById('officialStandings');
+  const mt = document.getElementById('officialMatches');
+  const status = document.getElementById('officialStatus');
+  if (!officialTournament) { status.textContent = 'Nenhum torneio oficial ativo.'; st.innerHTML = ''; mt.innerHTML = ''; return; }
+  const t = officialTournament;
+  const sorted = [...t.players].sort((a, b) => b.pts - a.pts || b.w - a.w);
+  status.textContent = `${t.name} • ${t.closed ? 'Encerrado' : t.started ? 'Em andamento' : `Inscrições (${t.players.length} jogadores)`}`;
+  st.innerHTML = '<table class="tourn-tbl"><tr><th>#</th><th>Jogador</th><th>Pts</th><th>V-E-D</th></tr>' +
+    sorted.map((p, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(p.nick)}</td><td><b>${p.pts}</b></td><td>${p.w}-${p.d}-${p.l}</td></tr>`).join('') + '</table>';
+  mt.innerHTML = t.started ? t.matches.map((m, i) =>
+    `<div class="mini-card row" style="justify-content:space-between"><span>${escapeHtml(m.a)} vs ${escapeHtml(m.b)}</span><span>${m.res ? `<b>${m.res}</b>` : `<button onclick="setOfficialResult(${i},'1-0')">1-0</button><button onclick="setOfficialResult(${i},'0.5')">½</button><button onclick="setOfficialResult(${i},'0-1')">0-1</button>`}</span></div>`
+  ).join('') : '';
+}
+
+// === PROBLEMAS TÁTICOS ===
+const PUZZLE_PRESETS = [
+  { hint: 'Salte com a peça branca de d5 sobre e5 para capturar em f5.', board: (() => { const b = new Uint8Array(64); b[idx(3,3)] = 1; b[idx(3,4)] = 2; return b; })(), turn: 1, sol: { from: idx(3,3), to: idx(3,5), cap: idx(3,4), type: 'jump' } },
+  { hint: 'Coloque uma peça branca em d5 para fechar o retângulo e capturar a peça preta no interior.', board: (() => { const b = new Uint8Array(64); b[idx(5,1)] = 1; b[idx(5,3)] = 1; b[idx(3,1)] = 1; b[idx(4,2)] = 2; return b; })(), turn: 1, sol: { type: 'place', to: idx(3,3) } },
+  { hint: 'Coloque uma peça branca em e4 para controlar o centro e bloquear o salto.', board: (() => { const b = new Uint8Array(64); b[idx(4,2)] = 1; b[idx(4,3)] = 2; return b; })(), turn: 1, sol: { type: 'place', to: idx(4,4) } },
+  { hint: 'Ocupe o canto a8 para estabilizar a diagonal.', board: (() => { const b = new Uint8Array(64); b[idx(1,1)] = 2; b[idx(2,2)] = 1; return b; })(), turn: 1, sol: { type: 'place', to: 0 } }
+];
+
+document.getElementById('btnLoadPuzzle').onclick = () => {
+  const p = PUZZLE_PRESETS[Number(document.getElementById('puzzlePresetSelect').value)] || PUZZLE_PRESETS[0];
+  board = new Uint8Array(p.board);
+  turn = p.turn; plyCount = 0; gameOver = false; moveNotations = [];
+  document.getElementById('puzzleHintBox').textContent = p.hint;
+  setPage('analysis');
+  toast('Problema carregado!');
+};
+document.getElementById('btnQuickSolution').onclick = () => {
+  const p = PUZZLE_PRESETS[Number(document.getElementById('puzzlePresetSelect').value)] || PUZZLE_PRESETS[0];
+  board = new Uint8Array(p.board);
+  turn = p.turn; plyCount = 0; gameOver = false; moveNotations = [];
+  setPage('analysis');
+  executeMove(p.sol, false);
+};
+
+// === TEMAS & PREFERÊNCIAS ===
+const themeToggle = document.getElementById('themeToggle');
+themeToggle.onclick = () => {
+  const isLight = document.body.classList.toggle('light-mode');
+  themeToggle.textContent = isLight ? 'Escuro' : 'Claro';
+  localStorage.setItem('tagmata_interface_theme', isLight ? 'light' : 'dark');
+};
+if (localStorage.getItem('tagmata_interface_theme') === 'light') {
+  document.body.classList.add('light-mode');
+  themeToggle.textContent = 'Escuro';
+}
+
+document.getElementById('boardTheme').onchange = e => {
+  const w = document.querySelector('.board-wrap');
+  w.classList.remove('theme-classic', 'theme-ocean', 'theme-forest', 'theme-midnight');
+  if (e.target.value !== 'default') w.classList.add('theme-' + e.target.value);
+  localStorage.setItem('tagmata_board_theme', e.target.value);
+};
+const savedBoardTheme = localStorage.getItem('tagmata_board_theme') || 'default';
+if (savedBoardTheme !== 'default') {
+  document.querySelector('.board-wrap').classList.add('theme-' + savedBoardTheme);
+  document.getElementById('boardTheme').value = savedBoardTheme;
+}
+
+document.getElementById('btnFriendlyMatch').onclick = () => {
+  document.getElementById('clockMode').value = document.getElementById('preMatchClock').value;
+  resetGame();
+  setPage('analysis');
+  toast('Partida amistosa iniciada!');
+};
+
+// === ONLINE / SALAS ===
+async function pushOnlineState() {
+  if (!online.active) return;
+  online.ts = Date.now();
+  try {
+    await fetch(GAS_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        sala: online.room, ts: online.ts, board: Array.from(board), turn, plyCount, gameOver,
+        used: Array.from(usedShapes), notes: moveNotations, shapesCount, lastMoveSquares,
+        drawOffer: online.drawOffer, whiteNick: online.whiteNick, whiteElo: online.whiteElo,
+        blackNick: online.blackNick, blackElo: online.blackElo
+      })
+    });
+  } catch (e) {}
+}
+
+async function pollOnlineState() {
+  if (!online.active) return;
+  try {
+    const r = await fetch(`${GAS_URL}?sala=${encodeURIComponent(online.room)}&t=${Date.now()}`);
+    const data = await r.json();
+    if (data && data.ts && data.ts > online.ts) {
+      online.ts = data.ts;
+      board = new Uint8Array(data.board);
+      turn = data.turn; plyCount = data.plyCount;
+      usedShapes = new Set(data.used || []);
+      moveNotations = data.notes || [];
+      shapesCount = data.shapesCount || { 1: 0, 2: 0 };
+      lastMoveSquares = data.lastMoveSquares || [];
+      if (data.whiteNick) { online.whiteNick = data.whiteNick; online.whiteElo = data.whiteElo; }
+      if (data.blackNick) { online.blackNick = data.blackNick; online.blackElo = data.blackElo; }
+      document.getElementById('drawBanner').style.display = (data.drawOffer && data.drawOffer !== online.role && !data.gameOver) ? 'flex' : 'none';
+      if (data.gameOver && !gameOver) checkGameEnd();
+      render();
+    }
+  } catch (e) {}
+}
+
+document.getElementById('btnCreateRoom').onclick = () => {
+  const code = 'TAG' + Math.floor(100000 + Math.random() * 900000);
+  const catElo = Math.round(profile.ratings[getActiveRatingCategory()]?.elo || 1000);
+  online = { active: true, room: code, role: 1, ts: 0, timer: null, drawOffer: 0, whiteNick: profile.nick, whiteElo: catElo, blackNick: 'Aguardando...', blackElo: 1000, ratingApplied: false };
+  document.getElementById('gameRoomInfo').style.display = 'block';
+  document.getElementById('gameRoomText').textContent = 'Sala privada: ' + code;
+  document.getElementById('btnLeaveRoom').style.display = 'block';
+  resetGame();
+  online.timer = setInterval(pollOnlineState, 1600);
+  setPage('game');
+  toast('Sala criada: ' + code);
+};
+
+document.getElementById('btnJoinRoom').onclick = async () => {
+  const code = document.getElementById('roomCode').value.trim().toUpperCase();
+  if (!code) return toast('Informe o código da sala.');
+  const catElo = Math.round(profile.ratings[getActiveRatingCategory()]?.elo || 1000);
+  online = { active: true, room: code, role: 2, ts: 0, timer: null, drawOffer: 0, whiteNick: 'Brancas', whiteElo: 1000, blackNick: profile.nick, blackElo: catElo, ratingApplied: false };
+  document.getElementById('gameRoomInfo').style.display = 'block';
+  document.getElementById('gameRoomText').textContent = 'Sala online: ' + code;
+  document.getElementById('btnLeaveRoom').style.display = 'block';
+  await pollOnlineState();
+  online.blackNick = profile.nick;
+  online.blackElo = catElo;
+  await pushOnlineState();
+  online.timer = setInterval(pollOnlineState, 1600);
+  setPage('game');
+};
+
+document.getElementById('copyGameRoom').onclick = () => {
+  if (online.room) { navigator.clipboard?.writeText(online.room); toast('Código copiado: ' + online.room); }
+};
+document.getElementById('btnLeaveRoom').onclick = () => {
+  clearInterval(online.timer);
+  online.active = false;
+  document.getElementById('gameRoomInfo').style.display = 'none';
+  document.getElementById('btnLeaveRoom').style.display = 'none';
+  saveProfile();
+  render();
+};
+
+// Inicialização
+initBoardUI();
+saveProfile();
+setupClock();
+refreshGamesDbUI();
+render();
+setPage('home');
+</script>
+</body>
+</html>
